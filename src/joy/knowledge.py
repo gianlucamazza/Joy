@@ -8,6 +8,7 @@ The package keeps three layers apart:
 * ``safety-proposals/``: proposed safety rules pending veterinary review,
   inactive and never available in owner mode.
 """
+from copy import deepcopy
 import hashlib
 import json
 import re
@@ -28,6 +29,8 @@ SAFETY_PROPOSALS = "safety-proposals/safety_evidence.jsonl"
 MANIFEST = "manifest.json"
 
 PENDING_REVIEW = "pending_veterinary_review"
+REVIEWED = "veterinary_reviewed"
+_DATA_FILES = {SOURCES, FACTS, FEATURES, DIFFERENTIALS, TESTS, CASES, INFERENCES, SAFETY_PROPOSALS}
 _SOURCE_ID = re.compile(r"^SRC-[A-Z0-9-]+$")
 
 
@@ -84,35 +87,33 @@ class KnowledgePackage:
         self.root = Path(root)
         self._cache = {}
 
-    # -- raw loading -------------------------------------------------------
+    # -- raw research loading --------------------------------------------
+    @staticmethod
+    def _parse(relative, raw):
+        text = raw.decode("utf-8")
+        if relative.endswith(".jsonl"):
+            return [_loads(line) for line in text.splitlines() if line.strip()]
+        return _loads(text)
+
     def _read(self, relative):
         if relative not in self._cache:
-            text = (self.root / relative).read_text(encoding="utf-8")
-            if relative.endswith(".jsonl"):
-                self._cache[relative] = [
-                    _loads(line) for line in text.splitlines() if line.strip()
-                ]
-            else:
-                self._cache[relative] = _loads(text)
-        return self._cache[relative]
+            self._cache[relative] = self._parse(relative, (self.root / relative).read_bytes())
+        return deepcopy(self._cache[relative])
 
     @property
     def manifest(self):
         return self._read(MANIFEST)
 
-    # -- layer (a): curated data ------------------------------------------
     def sources(self):
-        return list(self._read(SOURCES))
+        """Raw research catalogue, not an approved runtime view."""
+        return self._read(SOURCES)
 
     def source_index(self):
-        return {source["id"]: source for source in self._read(SOURCES)}
+        return {source["id"]: source for source in self.sources()}
 
-    def facts(self, owner_facing_only=False):
-        """Documented facts; owner mode drops clinician-only records."""
-        records = list(self._read(FACTS))
-        if owner_facing_only:
-            records = [r for r in records if r.get("owner_facing_allowed") is True]
-        return records
+    def facts(self):
+        """Raw research fact records, including unreviewed candidates."""
+        return self._read(FACTS)
 
     def clinical_features(self):
         return self._read(FEATURES)
@@ -141,38 +142,83 @@ class KnowledgePackage:
                 "and are never available in owner mode")
         return list(self._read(SAFETY_PROPOSALS))
 
-    # -- combined evidence view -------------------------------------------
-    def evidence(self, owner_facing_only=True):
-        """Evidence records for retrieval.
-
-        With ``owner_facing_only=True`` (the default) the result holds only
-        documented facts with ``owner_facing_allowed is True``: every
-        inference, every clinician-only record and every safety proposal is
-        excluded. With ``False`` it returns facts plus inferences; safety
-        proposals stay in their own accessor because they are not evidence.
-        """
-        if owner_facing_only:
-            return self.facts(owner_facing_only=True)
+    def research_evidence(self, *, owner_audience_only=False):
+        """Inspect candidates; audience suitability does not authorize use."""
+        if owner_audience_only:
+            return [r for r in self.facts() if r.get("owner_facing_allowed") is True]
         return self.facts() + self.inferences()
 
-    # -- integrity --------------------------------------------------------
+    def evidence(self, *, approved_manifest_sha256=None, approved_record_ids=()):
+        """Return owner-eligible evidence from a currently authorized revision.
+
+        Both arguments must come from the trusted application, not the package,
+        a user request, or a model. The manifest digest pins all fact and source
+        bytes. There is no bundled authorization and no retained approval cache.
+        Requery with current authorization; do not retain results across revocation.
+        """
+        allowed = frozenset(approved_record_ids)
+        if not approved_manifest_sha256 or not allowed:
+            return []
+        snapshot = self._verified_snapshot(approved_manifest_sha256)
+        if snapshot is None:
+            return []
+        _, facts = snapshot
+        result = []
+        for record in facts:
+            review = record.get("verification_status")
+            if (record.get("id") in allowed and record.get("owner_facing_allowed") is True
+                    and isinstance(review, dict)
+                    and review.get("veterinary_review_status") == REVIEWED
+                    and isinstance(review.get("reviewed_by"), str)
+                    and review["reviewed_by"].strip()):
+                result.append(record)
+        return result
+
     def verify(self):
-        """Run integrity checks; return a summary or raise KnowledgeIntegrityError."""
+        """Check package integrity, not clinical or redistribution approval."""
+        summary, _ = self._verified_snapshot()
+        return summary
+
+    def _verified_snapshot(self, approved_digest=None):
+        try:
+            return self._read_verified_snapshot(approved_digest)
+        except KnowledgeIntegrityError:
+            raise
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as exc:
+            raise KnowledgeIntegrityError("Invalid knowledge package") from exc
+
+    def _read_verified_snapshot(self, approved_digest):
+        # Read each file once; selection uses only records parsed from those bytes.
+        manifest_path = self.root / MANIFEST
+        if manifest_path.is_symlink():
+            raise KnowledgeIntegrityError("Manifest must not be a symlink")
+        raw_manifest = manifest_path.read_bytes()
+        if approved_digest is not None and hashlib.sha256(raw_manifest).hexdigest() != approved_digest:
+            return None
+        manifest = self._parse(MANIFEST, raw_manifest)
         problems = []
-        manifest = self.manifest
-        listed = {}
-        for entry in manifest.get("file_inventory", []):
+        listed = set()
+        parsed = {}
+        root = self.root.resolve()
+        for entry in manifest["file_inventory"]:
             path = entry["path"]
-            listed[path] = entry
-            target = self.root / path
+            relative = Path(path)
+            target = self.root / relative
+            if (relative.is_absolute() or path != relative.as_posix()
+                    or ".." in relative.parts or path in (".", MANIFEST)
+                    or path in listed or target.resolve() != root / relative):
+                raise KnowledgeIntegrityError(f"Invalid inventory path: {path}")
+            listed.add(path)
             if not target.is_file():
-                problems.append(f"missing file: {path}")
-                continue
+                raise KnowledgeIntegrityError(f"Missing inventory file: {path}")
             raw = target.read_bytes()
             if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
                 problems.append(f"sha256 mismatch: {path}")
+                continue
             if len(raw) != entry["bytes"]:
                 problems.append(f"byte size mismatch: {path}")
+            if path in _DATA_FILES:
+                parsed[path] = self._parse(path, raw)
             if "records" in entry:
                 count = sum(1 for line in raw.decode("utf-8").splitlines() if line.strip())
                 if count != entry["records"]:
@@ -181,18 +227,17 @@ class KnowledgePackage:
             relative = target.relative_to(self.root).as_posix()
             if target.is_file() and relative != MANIFEST and relative not in listed:
                 problems.append(f"file not in manifest: {relative}")
+        if _DATA_FILES - parsed.keys():
+            problems.append("missing or unverified required data")
         if problems:
             raise KnowledgeIntegrityError("; ".join(problems))
 
-        sources = self._read(SOURCES)
-        facts = self._read(FACTS)
-        inferences = self._read(INFERENCES)
-        proposals = self._read(SAFETY_PROPOSALS)
-        cases = self._read(CASES)
+        sources, facts = parsed[SOURCES], parsed[FACTS]
+        inferences, proposals, cases = parsed[INFERENCES], parsed[SAFETY_PROPOSALS], parsed[CASES]
         catalogue_items = (
-            list(self.clinical_features().get("forms", []))
-            + list(self.differential_diagnoses().get("differentials", []))
-            + list(self.diagnostic_tests().get("tests", []))
+            list(parsed[FEATURES].get("forms", []))
+            + list(parsed[DIFFERENTIALS].get("differentials", []))
+            + list(parsed[TESTS].get("tests", []))
         )
 
         seen = set()
@@ -210,14 +255,16 @@ class KnowledgePackage:
         for record in facts + inferences:
             primary = record.get("primary_source_id")
             refs = record.get("source_refs", [])
-            if primary not in known:
+            if not isinstance(refs, list) or not all(isinstance(ref, str) for ref in refs):
+                raise KnowledgeIntegrityError(f"{record['id']}: invalid source_refs")
+            if not isinstance(primary, str) or primary not in known:
                 problems.append(f"{record['id']}: unknown primary_source_id {primary}")
             if primary not in refs:
                 problems.append(f"{record['id']}: primary_source_id not in source_refs")
         for record in facts + inferences + proposals:
             refs = record.get("source_refs", [])
-            if not refs:
-                problems.append(f"{record['id']}: no source_refs")
+            if not isinstance(refs, list) or not refs or not all(isinstance(ref, str) for ref in refs):
+                raise KnowledgeIntegrityError(f"{record['id']}: missing or invalid source_refs")
             for ref in refs:
                 references += 1
                 if ref not in known:
@@ -227,7 +274,7 @@ class KnowledgePackage:
             if record.get("source_id") not in known:
                 problems.append(f"{record['id']}: unknown source_id {record.get('source_id')}")
         for name in (FEATURES, DIFFERENTIALS, TESTS):
-            for ref in _collect_source_ids(self._read(name), set()):
+            for ref in _collect_source_ids(parsed[name], set()):
                 references += 1
                 if ref not in known:
                     problems.append(f"{name}: unknown source ref {ref}")
@@ -258,8 +305,9 @@ class KnowledgePackage:
             "inferences": len(inferences),
             "safety_proposals_inactive": len(proposals),
             "cases": len(cases),
-        }
+        }, facts
 
 
 def load_package(root=DEFAULT_PACKAGE_DIR):
+    """Open a checkout research view; verify or use evidence() before trusting bytes."""
     return KnowledgePackage(root)

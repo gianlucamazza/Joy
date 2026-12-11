@@ -144,8 +144,8 @@
     },
     {
       "path": "docs/README.md",
-      "sha256": "408166ba8cbd9ae75947980bc4216178d3e320d3a4bb080fadb71473a6baab97",
-      "bytes": 8158,
+      "sha256": "de5e028f2da9ab6886baefdfad13a751df3e8b309af77f84863d443174284a63",
+      "bytes": 8955,
       "layer": "documentation"
     },
     {

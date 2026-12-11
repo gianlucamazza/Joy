@@ -124,21 +124,67 @@ class OwnerFacingGateTest(unittest.TestCase):
     def setUp(self):
         self.package = load_package()
 
-    def test_owner_mode_excludes_inferences_clinician_only_and_proposals(self):
-        owner = self.package.evidence(owner_facing_only=True)
-        self.assertTrue(owner)
-        owner_ids = {r["id"] for r in owner}
-        inference_ids = {r["id"] for r in self.package.inferences()}
-        proposal_ids = {r["id"] for r in self.package.safety_proposals()}
-        clinician_ids = {r["id"] for r in self.package.facts() if not r["owner_facing_allowed"]}
-        self.assertTrue(clinician_ids)
-        self.assertFalse(owner_ids & (inference_ids | proposal_ids | clinician_ids))
-        for record in owner:
-            self.assertEqual(record["statement_type"], "documented_fact")
-            self.assertIs(record["owner_facing_allowed"], True)
+    def test_rc1_is_research_only_even_when_allowlisted(self):
+        candidates = self.package.research_evidence(owner_audience_only=True)
+        self.assertEqual(len(candidates), 73)
+        self.assertEqual(self.package.evidence(), [])
+        self.assertEqual(self.package.evidence(
+            approved_manifest_sha256=hashlib.sha256((ROOT / "manifest.json").read_bytes()).hexdigest(),
+            approved_record_ids={r["id"] for r in candidates},
+        ), [])
 
-    def test_owner_mode_is_default_for_combined_evidence(self):
-        self.assertEqual(self.package.evidence(), self.package.evidence(owner_facing_only=True))
+    def test_raw_research_access_does_not_mutate_cached_records(self):
+        candidate = self.package.research_evidence(owner_audience_only=True)[0]
+        candidate["source_refs"].clear()
+        self.assertTrue(self.package.research_evidence(owner_audience_only=True)[0]["source_refs"])
+
+    def test_synthetic_exact_revision_authorization_and_revocation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pkg"
+            shutil.copytree(ROOT, root)
+            # Strip clinical fact content. This test authorization is for a fictional row.
+            example = {"id": "TEST-FICTIONAL", "statement_type": "documented_fact",
+                       "owner_facing_allowed": True, "claim": "Synthetic observation",
+                       "primary_source_id": "SRC-SYNTHETIC", "source_refs": ["SRC-SYNTHETIC"],
+                       "verification_status": {"veterinary_review_status": "veterinary_reviewed",
+                                               "reviewed_by": "Fictional reviewer"}}
+            manifest = jsonfile("manifest.json")
+            def replace_rows(path, rows):
+                raw = "".join(json.dumps(row) + "\n" for row in rows).encode("utf-8")
+                (root / path).write_bytes(raw)
+                entry = next(row for row in manifest["file_inventory"] if row["path"] == path)
+                entry.update(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw), records=len(rows))
+            path = "data/evidence_facts.jsonl"
+            def write_manifest():
+                raw = json.dumps(manifest).encode("utf-8")
+                (root / "manifest.json").write_bytes(raw)
+                return hashlib.sha256(raw).hexdigest()
+            sources_path = "data/sources.jsonl"
+            sources = jsonl(sources_path) + [{"id": "SRC-SYNTHETIC", "title": "Synthetic source"}]
+            replace_rows(path, [example])
+            replace_rows(sources_path, sources)
+            digest = write_manifest()
+            pkg = load_package(root)
+            opts = {"approved_manifest_sha256": digest, "approved_record_ids": {example["id"]}}
+            result = pkg.evidence(**opts)
+            self.assertEqual(result, [example])
+            result[0]["source_refs"].clear()
+            self.assertEqual(pkg.evidence(**opts), [example])
+            self.assertEqual(pkg.evidence(**(opts | {"approved_record_ids": set()})), [])
+            original = (root / path).read_bytes()
+            (root / path).write_bytes(original + b"\n")
+            with self.assertRaises(KnowledgeIntegrityError):
+                pkg.evidence(**opts)
+            (root / path).write_bytes(original)
+            sources[-1]["title"] = "Source revision changed"
+            replace_rows(sources_path, sources)
+            write_manifest()
+            self.assertEqual(pkg.evidence(**opts), [])
+            sources[-1]["title"] = "Synthetic source"
+            replace_rows(sources_path, sources)
+            replace_rows(path, [example | {"claim": "Claim revision changed"}])
+            write_manifest()
+            self.assertEqual(pkg.evidence(**opts), [])
 
     def test_inferences_and_proposals_refused_in_owner_mode(self):
         with self.assertRaises(OwnerModeError):
@@ -147,7 +193,7 @@ class OwnerFacingGateTest(unittest.TestCase):
             self.package.safety_proposals(owner_facing_only=True)
 
     def test_clinician_view_has_facts_and_inferences_only(self):
-        records = self.package.evidence(owner_facing_only=False)
+        records = self.package.research_evidence()
         self.assertEqual(len(records), 99)
         self.assertEqual({r["statement_type"] for r in records}, {"documented_fact", "inference"})
 

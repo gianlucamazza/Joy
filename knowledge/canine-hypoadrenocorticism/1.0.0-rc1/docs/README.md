@@ -46,14 +46,29 @@ This directory is a schema-validated, English-language evidence package for [gia
 | (c) Safety proposals | `safety-proposals/` | Proposals only, until a veterinarian approves them. Only approved rules may enter JOY's deterministic policy (`src/joy/core.py`), in a separate change that bumps `POLICY_VERSION` |
 | (d) Model reasoning | Not in this package | A future model may retrieve record IDs. It cannot create facts, change urgency or give doses (JOY ADR-001) |
 
-Records carry `owner_facing_allowed`. Dosing, crisis treatment and protocol details are clinician-only (`false`). The loader in `src/joy/knowledge.py` applies `owner_facing_only=True` by excluding every inference, every clinician-only record and every safety proposal.
+An `owner_facing_allowed` flag marks audience suitability, not clinical or
+redistribution approval. `research_evidence(owner_audience_only=True)` is an
+explicitly unapproved research preview. Do not pass the research reader to
+models or owner-facing workflows.
+
+`evidence()` returns no records by default. A future trusted application can
+supply an independently approved manifest SHA-256 and a current allowlist of
+record IDs for that exact revision. An owner-eligible record must also carry
+veterinary review metadata. An altered fact or source breaks the authorized
+revision even when the new manifest is internally consistent. Revoked IDs are
+omitted on the next lookup with current approval; do not cache results across
+approval changes. This package supplies no authorization and is not wired into
+the handoff. Approval issuance, identity and rights review are out of scope.
+
+The default location is for source checkouts, not installed wheels. No corpus
+is bundled into a wheel by this change.
 
 ## How to validate
 
 From the repository root:
 
 ```sh
-PYTHONPATH=src python3 -m unittest tests.test_knowledge -v   # stdlib only
+PYTHONPATH=src python3 -m unittest discover -s tests -p test_knowledge.py -v   # stdlib only
 PYTHONPATH=src python3 -c "from joy.knowledge import load_package; print(load_package().verify())"
 ```
 
@@ -65,7 +80,7 @@ python3 -m venv .venv && .venv/bin/pip install jsonschema
 import json, jsonschema
 from pathlib import Path
 root = Path("knowledge/canine-hypoadrenocorticism/1.0.0-rc1")
-schema = json.loads((root / "schema.json").read_text())
+schema = json.loads((root / "schema.json").read_text(encoding="utf-8"))
 manifest = json.loads((root / "manifest.json").read_text())
 for entry in manifest["file_inventory"]:
     ref = entry.get("schema_ref")
@@ -73,7 +88,7 @@ for entry in manifest["file_inventory"]:
         continue
     sub = {"$ref": ref, "$defs": schema["$defs"]}
     path = root / entry["path"]
-    docs = [json.loads(l) for l in path.read_text().splitlines() if l.strip()] if path.suffix == ".jsonl" else [json.loads(path.read_text())]
+    docs = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()] if path.suffix == ".jsonl" else [json.loads(path.read_text(encoding="utf-8"))]
     for doc in docs:
         jsonschema.validate(doc, sub, cls=jsonschema.Draft202012Validator)
 jsonschema.validate(manifest, {"$ref": "#/$defs/manifest", "$defs": schema["$defs"]}, cls=jsonschema.Draft202012Validator)

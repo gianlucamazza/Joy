@@ -32,7 +32,8 @@ No network access or telemetry in the CLI. No LLM, OCR, diagnosis ranking, persi
 - [Safety](docs/SAFETY.md)
 - [Validation](docs/VALIDATION.md)
 - [Public origin and educational scenario](docs/CASE-001.md)
-- [Sources](docs/SOURCES.md)
+- [Sources](docs/SOURCES.md) and [Addison evidence design](docs/ADDISON-EVIDENCE.md)
+- [Offline evidence intake](docs/EVIDENCE-INTAKE.md): validates the synthetic envelope only; no approved corpus or clinical retrieval.
 - [Roadmap](docs/ROADMAP.md)
 - [Publication and privacy](docs/PUBLICATION.md)
 

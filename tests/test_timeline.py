@@ -174,10 +174,44 @@ class TimelineTest(unittest.TestCase):
         self.assertEqual([x["version_id"] for x in self.view(
             cutoff, cutoff_sequence=frozen_sequence)], ["v1"])
 
+    @staticmethod
+    def restore_legacy_observation_schema(conn):
+        conn.execute("DROP TABLE episode_snapshots")
+        conn.execute("ALTER TABLE observations RENAME TO observations_v4")
+        conn.execute("""CREATE TABLE observations (
+            animal_id TEXT NOT NULL, episode_id TEXT NOT NULL, id TEXT NOT NULL,
+            source_id TEXT NOT NULL, code TEXT NOT NULL, observed_at TEXT NOT NULL,
+            recorded_at TEXT NOT NULL, reported INTEGER CHECK (reported IN (0, 1)),
+            PRIMARY KEY (animal_id, episode_id, id),
+            FOREIGN KEY (animal_id, episode_id) REFERENCES episodes(animal_id, id) ON DELETE CASCADE
+        )""")
+        conn.execute("""INSERT INTO observations
+            SELECT animal_id, episode_id, id, source_id, code, observed_at, recorded_at, reported
+            FROM observations_v4""")
+        conn.execute("DROP TABLE observations_v4")
+
+    def test_snapshot_schema_migrates_v3_without_changing_exports(self):
+        self.add("synthetic-a", "old-event", 1, None)
+        self.lab()
+        before = self.store.export_animal_bundle("synthetic-a")
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.restore_legacy_observation_schema(conn)
+            conn.execute("PRAGMA user_version = 3")
+        with SyntheticTimeline(self.path) as opened:
+            self.assertEqual(opened.export_animal_bundle("synthetic-a"), before)
+            snapshot = opened.capture_episode_snapshot(
+                "synthetic-a", "episode-a", "2026-01-01T16:00:00Z",
+            )
+            frozen = opened.episode_handoff("synthetic-a", "episode-a", snapshot_id=snapshot)
+        with SyntheticTimeline(self.path, read_only=True) as opened:
+            self.assertEqual(opened.episode_handoff(
+                "synthetic-a", "episode-a", snapshot_id=snapshot), frozen)
+
     def test_review_schema_migrates_v2_with_existing_lab(self):
         self.lab()
         before = self.store.export_lab_audit("synthetic-a")
         with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.restore_legacy_observation_schema(conn)
             conn.execute("DROP TABLE lab_extracts")
             conn.execute("PRAGMA user_version = 2")
         with SyntheticTimeline(self.path) as opened:
@@ -189,6 +223,7 @@ class TimelineTest(unittest.TestCase):
         self.add("synthetic-a", "old-event", 1, True)
         before = self.store.export_animal("synthetic-a")
         with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.restore_legacy_observation_schema(conn)
             conn.execute("DROP TABLE lab_extracts")
             conn.execute("DROP TABLE IF EXISTS lab_versions")
             conn.execute("PRAGMA user_version = 1")

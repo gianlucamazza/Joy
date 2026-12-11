@@ -34,3 +34,18 @@ jobs:
         run: |
           python -m joy examples/synthetic_urgent.json > "$RUNNER_TEMP/joy.json"
           python -c 'import json, sys; o=json.load(open(sys.argv[1])); assert o["policy_version"] and o["alerts"]' "$RUNNER_TEMP/joy.json"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: exact-head
+          persist-credentials: false
+      - name: Installed snapshot CLI on the head commit
+        if: github.event_name == 'pull_request'
+        working-directory: exact-head
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          python -m venv "$RUNNER_TEMP/joy-venv"
+          "$RUNNER_TEMP/joy-venv/bin/python" -m pip install .
+          env -u PYTHONPATH JOY_TEST_EXECUTABLE="$RUNNER_TEMP/joy-venv/bin/joy" \
+            "$RUNNER_TEMP/joy-venv/bin/python" -m unittest discover -s tests -p test_timeline_snapshot.py -v

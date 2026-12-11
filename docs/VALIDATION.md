@@ -8,6 +8,15 @@ Automated tests are software checks, not clinical validation. No public owner-fa
 
 ## Operational separation
 
+Before any independent evaluation, run the synthetic chronological regression
+in `tests/test_timeline_snapshot.py` as a software preflight. It tests equal
+timestamps, a next-day correction, unknown visibility, and a backdated
+observation appended after capture. For chronological evaluation, record the
+projection and policy revision and the scoped snapshot ID and both watermarks.
+Capture at the intended information boundary and retain the output and
+provenance under the applicable approvals. A timestamp-only historical
+projection can admit backfills and cannot establish the information boundary.
+
 Keep the founding reconstruction and all development examples out of the
 independent test set. Reconstruct in timestamp order, record what was known
 before the diagnosis and include alternative hypotheses and failures. Any

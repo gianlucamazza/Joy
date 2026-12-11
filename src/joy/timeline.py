@@ -4,9 +4,10 @@ from decimal import Decimal
 from pathlib import Path
 import re
 import sqlite3
+from uuid import uuid4
 
 _APP_ID = 0x4A4F5901
-_VERSION = 3
+_VERSION = 4
 _ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 
@@ -18,14 +19,21 @@ _DDL = (
            animal_id TEXT NOT NULL REFERENCES animals(id) ON DELETE CASCADE,
            id TEXT NOT NULL, PRIMARY KEY (animal_id, id)
        )""",
-    """CREATE TABLE observations (
+)
+_OBSERVATION_DDL = """CREATE TABLE observations (
+           sequence INTEGER PRIMARY KEY AUTOINCREMENT,
            animal_id TEXT NOT NULL, episode_id TEXT NOT NULL, id TEXT NOT NULL,
            source_id TEXT NOT NULL, code TEXT NOT NULL, observed_at TEXT NOT NULL,
            recorded_at TEXT NOT NULL, reported INTEGER CHECK (reported IN (0, 1)),
-           PRIMARY KEY (animal_id, episode_id, id),
+           UNIQUE (animal_id, episode_id, id),
            FOREIGN KEY (animal_id, episode_id) REFERENCES episodes(animal_id, id) ON DELETE CASCADE
-       )""",
-)
+       )"""
+_SNAPSHOT_DDL = """CREATE TABLE episode_snapshots (
+    id TEXT PRIMARY KEY NOT NULL,
+    animal_id TEXT NOT NULL, episode_id TEXT NOT NULL, cutoff_at TEXT NOT NULL,
+    observation_sequence INTEGER NOT NULL, lab_sequence INTEGER NOT NULL,
+    FOREIGN KEY (animal_id, episode_id) REFERENCES episodes(animal_id, id) ON DELETE CASCADE
+)"""
 
 
 _LAB_DDL = (
@@ -103,6 +111,10 @@ def _timestamp(value):
     return value
 
 
+class SnapshotUnavailable(ValueError):
+    """The requested historical handoff cannot be reconstructed."""
+
+
 class SyntheticTimeline:
     """Versioned SQLite fixture store. It does not detect or protect private data."""
 
@@ -125,14 +137,27 @@ class SyntheticTimeline:
                 if (app_id, version) == (_APP_ID, 1):
                     for statement in _LAB_DDL:
                         self._db.execute(statement)
-                elif (app_id, version) != (_APP_ID, 2):
+                elif app_id != _APP_ID or version not in (2, 3):
                     objects = self._db.execute("SELECT 1 FROM sqlite_schema LIMIT 1").fetchone()
                     if app_id or version or objects:
                         raise ValueError("Not a supported JOY synthetic timeline database")
                     for statement in _DDL + _LAB_DDL:
                         self._db.execute(statement)
                     self._db.execute(f"PRAGMA application_id = {_APP_ID}")
-                self._db.execute(_REVIEW_DDL)
+                if version < 3:
+                    self._db.execute(_REVIEW_DDL)
+                if version:
+                    self._db.execute("ALTER TABLE observations RENAME TO observations_old")
+                self._db.execute(_OBSERVATION_DDL)
+                if version:
+                    self._db.execute(
+                        """INSERT INTO observations
+                           (animal_id, episode_id, id, source_id, code, observed_at, recorded_at, reported)
+                           SELECT animal_id, episode_id, id, source_id, code, observed_at, recorded_at, reported
+                           FROM observations_old ORDER BY animal_id, episode_id, id"""
+                    )
+                    self._db.execute("DROP TABLE observations_old")
+                self._db.execute(_SNAPSHOT_DDL)
                 self._db.execute(f"PRAGMA user_version = {_VERSION}")
         except (sqlite3.Error, ValueError):
             self._db.close()
@@ -163,7 +188,9 @@ class SyntheticTimeline:
         if observed_at > recorded_at or (reported is not None and type(reported) is not bool):
             raise ValueError("Invalid fixture chronology or observation state")
         self._insert(
-            "INSERT INTO observations VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            """INSERT INTO observations
+               (animal_id, episode_id, id, source_id, code, observed_at, recorded_at, reported)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (_animal(animal_id), _identifier(episode_id), _identifier(event_id),
              _identifier(source_id), _identifier(code), observed_at, recorded_at, reported),
         )
@@ -320,27 +347,69 @@ class SyntheticTimeline:
             self._begin_episode_read(scope)
             return self._visible_labs(scope, cutoff_at, cutoff_sequence)
 
-    def episode_handoff(self, animal_id, episode_id, cutoff_at, *, cutoff_sequence=None):
+    def capture_episode_snapshot(self, animal_id, episode_id, cutoff_at):
+        """Persist the cutoff and both ledger watermarks in one transaction."""
+        scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, None)
+        snapshot_id = uuid4().hex
+        with self._db:
+            cursor = self._db.execute(
+                """INSERT INTO episode_snapshots
+                   SELECT ?, animal_id, id, ?,
+                          (SELECT COALESCE(MAX(sequence), 0) FROM observations
+                           WHERE animal_id=episodes.animal_id AND episode_id=episodes.id),
+                          (SELECT COALESCE(MAX(sequence), 0) FROM lab_versions
+                           WHERE animal_id=episodes.animal_id AND episode_id=episodes.id)
+                   FROM episodes WHERE animal_id=? AND id=?""",
+                (snapshot_id, cutoff_at, *scope),
+            )
+            if not cursor.rowcount:
+                raise ValueError("Unknown synthetic episode")
+        return snapshot_id
+
+    def episode_handoff(self, animal_id, episode_id, cutoff_at=None, *,
+                        cutoff_sequence=None, snapshot_id=None):
         from .core import RULES, build_handoff
 
-        scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence)
+        if snapshot_id is None:
+            scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence)
+        else:
+            if cutoff_at is not None or cutoff_sequence is not None:
+                raise ValueError("Snapshot already defines its cutoffs")
+            scope = (_animal(animal_id), _identifier(episode_id))
+            _identifier(snapshot_id)
+        observation_sequence = None
         with self._db:
-            self._begin_episode_read(scope)
+            if snapshot_id is None:
+                self._begin_episode_read(scope)
+            else:
+                self._db.execute("BEGIN")
+                snapshot = self._db.execute(
+                    """SELECT cutoff_at, observation_sequence, lab_sequence FROM episode_snapshots
+                       WHERE id=? AND animal_id=? AND episode_id=?""",
+                    (snapshot_id, *scope),
+                ).fetchone()
+                if snapshot is None:
+                    raise SnapshotUnavailable("Snapshot unavailable for this database and episode")
+                cutoff_at, observation_sequence, cutoff_sequence = snapshot
             observations = {
                 code: None if reported is None else bool(reported)
                 for code, reported in self._db.execute(
                     """SELECT code, reported FROM observations
                        WHERE animal_id=? AND episode_id=? AND recorded_at <= ?
+                         AND (? IS NULL OR sequence <= ?)
                        ORDER BY observed_at, recorded_at, id""",
-                    (*scope, cutoff_at),
+                    (*scope, cutoff_at, observation_sequence, observation_sequence),
                 )
                 if code in RULES
             }
             labs = self._visible_labs(scope, cutoff_at, cutoff_sequence)
+        timeline = {"animal_id": animal_id, "episode_id": episode_id,
+                    "as_of": cutoff_at, "cutoff_sequence": cutoff_sequence}
+        if snapshot_id is not None:
+            timeline.update(snapshot_id=snapshot_id, observation_cutoff_sequence=observation_sequence)
         return {
             **build_handoff({"species": "dog", "observations": observations}),
-            "timeline": {"animal_id": animal_id, "episode_id": episode_id,
-                         "as_of": cutoff_at, "cutoff_sequence": cutoff_sequence},
+            "timeline": timeline,
             "timeline_lab_versions": labs,
         }
 

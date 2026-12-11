@@ -19,11 +19,18 @@ The episode sections and JSON download show the synthetic export audit,
 including any lab versions with unknown visibility. The frozen section shows
 only the handoff projection for its capture, with its own cutoff and alerts.
 
+Use a capture's own download link to save that handoff as JSON. Both
+languages link to the same files, `first-capture.json` and
+`second-capture.json`. These contain the JOY snapshot ID, scope, UTC cutoff,
+observation and lab watermarks, and handoff output. The IDs are created in the
+in-memory fixture database for each build. Use the UTC cutoff and capture label
+to compare different builds.
+
 To check keyboard and screen-reader navigation in each language, follow the
 skip link, open either capture link, then read the focused heading, cutoff,
 observation state, alerts and lab version. The first capture shows 2.00 and
 the second shows 3.00, both in the fictional unit.
 
-The build uses an in-memory store and creates four static files. It accepts
+The build uses an in-memory store and creates six static files. It accepts
 only an output directory. The pages contain no scripts, upload fields, remote
 assets or data-entry endpoints. Use only the supplied fictional example.

@@ -1,0 +1,22 @@
+{
+  "schema_version": "joy.intake/1",
+  "batch_id": "synthetic-01",
+  "origin": "synthetic",
+  "sources": [
+    {
+      "id": "source-01",
+      "citation": "Fictional methods note for validator testing",
+      "locator": "section 1",
+      "rights": "unknown"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim-01",
+      "statement": "The example uses a fictional evidence identifier.",
+      "species": "dog",
+      "kind": "method",
+      "evidence": [{"source_id": "source-01", "locator": "paragraph 1"}]
+    }
+  ]
+}

@@ -6,3 +6,7 @@
 - S04: [AAHA 2021 — Nutrition and weight management guidelines](https://www.aaha.org/resources/2021-aaha-nutrition-and-weight-management-guidelines/). Background for veterinarian-directed nutritional support.
 
 No source full texts are redistributed. Verify links, version, date, species, author, permitted uses and review status before clinical retrieval. Every clinical claim needs a retrievable locator and uncertainty.
+
+See [Addison evidence design](ADDISON-EVIDENCE.md) for additional candidate
+sources and their intended scope. See [evidence intake](EVIDENCE-INTAKE.md) for
+the untrusted envelope; it is not the clinical corpus.

@@ -53,7 +53,7 @@ fixtures and interfaces are not an authorization or interoperability boundary.
 
 ## Episode handoff
 
-For an existing v3 fixture database:
+For an existing v4 fixture database:
 
 ```sh
 joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a --as-of 2026-01-01T11:00:00Z
@@ -61,13 +61,61 @@ joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a -
 
 The command opens the database read-only and evaluates the latest recorded
 observation for each supported Boolean rule. It includes visible lab versions
-as reported. The optional `--cutoff-sequence` applies to lab versions. Save
-the JSON output to preserve a snapshot of the entire handoff.
+as reported. The optional `--cutoff-sequence` applies only to lab versions.
+An observation appended later with an eligible recording time can change
+the Boolean handoff when using `--as-of`, even with that option.
+
+### Frozen handoff
+
+```sh
+joy timeline snapshot --db demo.sqlite --animal synthetic-a --episode episode-a --as-of 2026-01-01T11:00:00Z
+joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a --snapshot SNAPSHOT_ID
+```
+
+Save the returned `snapshot_id` and use it in the second command. The first
+command stores the UTC cutoff and the per-episode observation and lab ledger
+watermarks atomically in the database. The second uses those cutoffs for the
+same animal and episode. In Python the equivalents are
+`capture_episode_snapshot(animal_id, episode_id, cutoff_at)` and
+`episode_handoff(animal_id, episode_id, snapshot_id=...)`.
+
+Observations must have been appended by capture and have a recording time at
+or before the cutoff. Within those observations, the latest is selected by
+observation time, recording time and event ID, in that order. Lab versions
+must have been appended by capture and have explicit visibility at or before
+the cutoff. Equal lab visibility times are ordered by sequence within each
+lineage. A new snapshot can include an eligible backfill. Capture freezes the
+database as it exists at capture, so backdated data already present can be
+included. A timestamp or legacy lab watermark alone cannot establish the
+earlier database state.
+
+Snapshots add metadata only. Deleting the animal removes its snapshots and
+payloads, and replay returns an unavailable error even if the identifiers are
+recreated. An unrecognized snapshot ID or scope also returns this error.
+Keep the output JSON if you need an artifact independent of the database or
+the current software version. Replay assumes the same projection and policy
+code and supported append/deletion APIs. Direct SQLite edits are outside this
+contract. Database copies include any snapshots already present in the copy.
+
+### SQLite migration and rollback
+
+Take a consistent SQLite backup of synthetic fixtures before upgrading. Open
+the database once with the writable Python API, for example
+`python -c 'from joy.timeline import SyntheticTimeline; SyntheticTimeline("demo.sqlite").__exit__()'`.
+The transaction upgrades v1–v3 to v4. Existing Boolean rows get append
+sequences in identifier order and keep their original timestamps and export
+ordering. Lab sequences, visibility, review metadata and export schemas are
+preserved. Existing rows acquire no new first-visibility claims or historical
+snapshots during migration. The timeline CLI expects v4.
+
+For rollback, restore the pre-upgrade backup and use the matching older JOY
+version. The backup reflects its capture point and excludes later writes.
+Keep any later synthetic exports you need before restoring. There is no
+in-place downgrade.
 
 ## Manual review of structured extracts
 
-Open the fixture store with its default writable mode to upgrade a v1 or v2
-database to v3. Use `stage_lab_extract` to enter a structured draft from a
+Use `stage_lab_extract` to enter a structured draft from a
 synthetic document, including its source ID, page, and literal result and unit.
 Use `confirm_lab_extract` with an explicit UTC confirmation timestamp to
 publish the version. An optional `supersedes` links corrections to the prior
@@ -83,5 +131,5 @@ joy timeline delete --db demo.sqlite --animal synthetic-a --confirm
 ```
 
 Export emits one JSON snapshot containing the timeline and published lab audit.
-Deletion requires an existing v3 database and explicit confirmation. It
-cascades to that animal's observations, published results and drafts.
+Deletion requires an existing v4 database and explicit confirmation. It
+cascades to that animal's observations, published results, drafts and snapshots.

@@ -2,8 +2,42 @@
 
 **Evidence before inference. Veterinary care before automation.**
 
-JOY is an experimental, model-agnostic research project for longitudinal veterinary case organization, owner-to-veterinarian communication and auditable AI assistance.
+JOY is an open-source, model-agnostic research project for organizing longitudinal veterinary evidence and improving communication between owners and veterinarians. It was inspired by a real conversation in which an AI assistant raised canine Addison's disease among several hypotheses before the owner reported a veterinary diagnosis. This is not a validated clinical result.
 
-**Status: pre-alpha, research only.** Not a veterinarian, validated triage system, diagnostic device or emergency service. Do not rely on this software to decide whether an animal can safely wait for care. If an animal is seriously ill, contact a veterinarian immediately. No treatment or medication decisions are automated.
+**Pre-alpha — research only.** Not a veterinarian, validated triage system, diagnostic device or emergency service. Never rely on this software to determine whether an animal can safely wait for care. If an animal is seriously ill, contact a veterinarian immediately. Do not change treatments based on this software.
 
-Only synthetic examples will be included in this public repository. Private clinical records and case narratives require a separate consent and review process before any release.
+## Implemented
+
+- Python 3.11+ standard-library-only command-line handoff.
+- Structured dog observations; preservation of missing information, source, units and reference intervals.
+- Illustrative conservative safety reminders, independent of any model.
+- Synthetic example and automated tests.
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+joy examples/synthetic_urgent.json
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+Without installation: `PYTHONPATH=src python -m joy examples/synthetic_urgent.json`.
+
+No network access or telemetry in the CLI. No LLM, OCR, diagnosis ranking, persistent case store or web application yet. Use synthetic data only. Do not post clinical records in public issues.
+
+## Research and governance
+
+- [Requirements](docs/PRD.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Safety](docs/SAFETY.md)
+- [Validation](docs/VALIDATION.md)
+- [Public origin and educational scenario](docs/CASE-001.md)
+- [Sources](docs/SOURCES.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Publication and privacy](docs/PUBLICATION.md)
+
+Contributions from veterinarians, researchers and engineers are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Public source availability does not imply clinical approval. The full founding case and records remain restricted pending consent, rights clearance and privacy and clinical review.
+
+## License
+
+Apache-2.0 for software and original documentation. No rights to third-party clinical records or literature are granted.

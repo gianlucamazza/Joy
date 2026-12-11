@@ -1,0 +1,2 @@
+# Contributing to JOY
+Use synthetic examples only in public contributions. Never attach clinical records, owner details, identifiers or private transcripts to issues or PRs. Clinical claims and safety policy changes require documented sources, species scope, limitations and a qualified veterinary reviewer before release. Engineering changes require tests and explicit acceptance criteria. Run PYTHONPATH=src python -m unittest discover -s tests -v. Minimize dependencies; no telemetry or external data transfer by default.

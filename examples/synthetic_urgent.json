@@ -1,0 +1,8 @@
+{
+  "species": "dog",
+  "observations": {"staggering": true, "collapse": false, "no_food_hours": 30, "no_water_hours": null},
+  "labs": [
+    {"analyte": "example_creatinine", "value": 2.0, "unit": "mg/dL", "low": 0.5, "high": 1.8, "observed_at": "day 1", "source": "synthetic demo only"},
+    {"analyte": "example_creatinine", "value": 1.1, "unit": "mg/dL", "low": 0.5, "high": 1.8, "observed_at": "day 2", "source": "synthetic demo only"}
+  ]
+}

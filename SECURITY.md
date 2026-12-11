@@ -1,0 +1,2 @@
+# Security and clinical safety
+Research only. Report vulnerabilities or clinical safety concerns privately through GitHub private vulnerability reporting if available, or through a private channel agreed with maintainers. Do not disclose patient data, secrets or exploitable details in public issues. If an animal is seriously ill, seek veterinary care, not repository support. Private reporting configuration remains an operational task.

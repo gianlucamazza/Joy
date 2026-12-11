@@ -1,0 +1,819 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gianlucamazza/Joy/knowledge/canine-hypoadrenocorticism/1.0.0-rc1/schema.json",
+  "title": "JOY canine hypoadrenocorticism knowledge base schema",
+  "description": "Record schemas; validators select a $defs entry per file (see manifest file_inventory.schema_ref).",
+  "$defs": {
+    "source_ref": {
+      "type": "string",
+      "pattern": "^SRC-[A-Z0-9-]+$"
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "clinical_context",
+        "population"
+      ],
+      "properties": {
+        "form": {
+          "enum": [
+            "any_hypoadrenocorticism",
+            "primary",
+            "secondary",
+            "hyponatremic_and_or_hyperkalemic",
+            "eunatremic_eukalemic",
+            "glucocorticoid_deficient",
+            "iatrogenic"
+          ]
+        },
+        "clinical_context": {
+          "type": "string",
+          "minLength": 2
+        },
+        "population": {
+          "type": "string",
+          "minLength": 2
+        }
+      }
+    },
+    "verification_status": {
+      "type": "object",
+      "required": [
+        "scientific_verification",
+        "veterinary_review_status"
+      ],
+      "properties": {
+        "scientific_verification": {
+          "type": "string"
+        },
+        "veterinary_review_status": {
+          "enum": [
+            "pending_veterinary_review",
+            "veterinary_reviewed",
+            "rejected"
+          ]
+        },
+        "reviewed_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "id",
+        "title",
+        "authors",
+        "journal_or_publisher",
+        "publication_date",
+        "doi",
+        "pmid",
+        "pmcid",
+        "url",
+        "evidence_type",
+        "peer_reviewed",
+        "license",
+        "redistributable",
+        "reuse_conditions",
+        "access_status",
+        "verification_method",
+        "verification_date"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "source"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^SRC-[A-Z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "journal_or_publisher": {
+          "type": "string"
+        },
+        "publication_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        },
+        "publication_date_as_listed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "volume": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pages": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "doi": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^10\\."
+        },
+        "pmid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d+$"
+        },
+        "pmcid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^PMC\\d+$"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "additional_urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        },
+        "evidence_type": {
+          "enum": [
+            "guideline",
+            "systematic_review",
+            "clinical_trial",
+            "prospective_study",
+            "retrospective_cohort",
+            "case_control",
+            "case_series",
+            "case_report",
+            "genetic_study",
+            "diagnostic_model_study",
+            "narrative_review",
+            "reference_text",
+            "regulatory_label",
+            "owner_survey",
+            "veterinarian_survey",
+            "cross_study_synthesis",
+            "owner_education_material",
+            "prior_internal_synthesis"
+          ]
+        },
+        "peer_reviewed": {
+          "type": "boolean"
+        },
+        "pubmed_publication_types": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "license": {
+          "type": "string"
+        },
+        "redistributable": {
+          "type": "boolean"
+        },
+        "reuse_conditions": {
+          "type": "string"
+        },
+        "access_status": {
+          "type": "string"
+        },
+        "verification_method": {
+          "type": "string"
+        },
+        "verification_date": {
+          "const": "2026-12-11"
+        }
+      }
+    },
+    "clinical_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "id",
+        "claim",
+        "statement_type",
+        "category",
+        "species",
+        "applicability",
+        "evidence_level",
+        "evidence_type",
+        "primary_source_id",
+        "source_refs",
+        "publication_date",
+        "verification_date",
+        "limitations_uncertainties",
+        "contrary_evidence",
+        "license",
+        "redistributable",
+        "verification_status",
+        "owner_facing_allowed"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "clinical_evidence"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^JOY-ADX-[A-Z]{3}-\\d{3}$"
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 40
+        },
+        "statement_type": {
+          "enum": [
+            "documented_fact",
+            "inference"
+          ]
+        },
+        "category": {
+          "enum": [
+            "etiology_pathophysiology",
+            "epidemiology_genetics",
+            "clinical_manifestations",
+            "hematology_biochemistry",
+            "differential_diagnosis",
+            "diagnostic_tests",
+            "crisis_emergencies",
+            "therapy_monitoring",
+            "prognosis_qol",
+            "diagnostic_delays_errors",
+            "documented_cases",
+            "owner_experiences"
+          ]
+        },
+        "species": {
+          "const": "Canis lupus familiaris"
+        },
+        "applicability": {
+          "$ref": "#/$defs/applicability"
+        },
+        "evidence_level": {
+          "enum": [
+            "GL",
+            "L1",
+            "L2",
+            "L3",
+            "L4",
+            "L5",
+            "REG",
+            "SURV",
+            "INF"
+          ]
+        },
+        "evidence_type": {
+          "enum": [
+            "guideline",
+            "systematic_review",
+            "clinical_trial",
+            "prospective_study",
+            "retrospective_cohort",
+            "case_control",
+            "case_series",
+            "case_report",
+            "genetic_study",
+            "diagnostic_model_study",
+            "narrative_review",
+            "reference_text",
+            "regulatory_label",
+            "owner_survey",
+            "veterinarian_survey",
+            "cross_study_synthesis",
+            "owner_education_material",
+            "prior_internal_synthesis"
+          ]
+        },
+        "primary_source_id": {
+          "type": "string",
+          "pattern": "^SRC-[A-Z0-9-]+$"
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^SRC-[A-Z0-9-]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "publication_date": {
+          "type": "string"
+        },
+        "verification_date": {
+          "const": "2026-12-11"
+        },
+        "quantitative": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "limitations_uncertainties": {
+          "type": "string",
+          "minLength": 3
+        },
+        "contrary_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "description",
+              "source_refs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^SRC-[A-Z0-9-]+$"
+                }
+              }
+            }
+          }
+        },
+        "owner_facing_allowed": {
+          "type": "boolean"
+        },
+        "license": {
+          "type": "string"
+        },
+        "redistributable": {
+          "type": "boolean"
+        },
+        "reuse_conditions": {
+          "type": "string"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/verification_status"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "statement_type": {
+                "const": "inference"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_level": {
+                "const": "INF"
+              },
+              "owner_facing_allowed": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "safety_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "id",
+        "hazard",
+        "trigger_conditions",
+        "rationale",
+        "proposed_system_behavior",
+        "severity",
+        "source_refs",
+        "veterinary_review_required",
+        "status",
+        "verification_date",
+        "redistributable",
+        "license"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "safety_evidence"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^JOY-ADX-SAF-\\d{3}$"
+        },
+        "hazard": {
+          "type": "string"
+        },
+        "trigger_conditions": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "proposed_system_behavior": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "moderate"
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^SRC-[A-Z0-9-]+$"
+          },
+          "minItems": 1
+        },
+        "owner_facing_allowed": {
+          "type": "boolean"
+        },
+        "species": {
+          "const": "Canis lupus familiaris"
+        },
+        "statement_type": {
+          "const": "inference"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "veterinary_review_required": {
+          "const": true
+        },
+        "status": {
+          "const": "pending_veterinary_review"
+        },
+        "verification_date": {
+          "const": "2026-12-11"
+        },
+        "license": {
+          "type": "string"
+        },
+        "redistributable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "case_index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "id",
+        "source_id",
+        "pmid",
+        "title",
+        "case_type",
+        "n_animals",
+        "species",
+        "form",
+        "deidentified_summary",
+        "contains_personal_identifiers",
+        "used_for_validation",
+        "verification_status",
+        "redistributable",
+        "license"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "case_index"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^JOY-ADX-CASE-\\d{3}$"
+        },
+        "source_id": {
+          "type": "string",
+          "pattern": "^SRC-[A-Z0-9-]+$"
+        },
+        "pmid": {
+          "type": "string",
+          "pattern": "^\\d+$"
+        },
+        "doi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pmcid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "publication_date": {
+          "type": "string"
+        },
+        "journal": {
+          "type": "string"
+        },
+        "case_type": {
+          "enum": [
+            "case_report",
+            "case_series"
+          ]
+        },
+        "n_animals": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "species": {
+          "const": "Canis lupus familiaris"
+        },
+        "form": {
+          "type": "string"
+        },
+        "deidentified_summary": {
+          "type": "string",
+          "minLength": 30
+        },
+        "key_features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clinical_lesson": {
+          "type": "string"
+        },
+        "summary_basis": {
+          "enum": [
+            "pubmed_abstract",
+            "title_only"
+          ]
+        },
+        "contains_personal_identifiers": {
+          "const": false
+        },
+        "signalment_generalised": {
+          "type": "boolean"
+        },
+        "license": {
+          "type": "string"
+        },
+        "redistributable": {
+          "type": "boolean"
+        },
+        "source_redistributable": {
+          "type": "boolean"
+        },
+        "verification_date": {
+          "const": "2026-12-11"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/verification_status"
+        },
+        "used_for_validation": {
+          "const": false
+        }
+      }
+    },
+    "clinical_features": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "forms",
+        "manifestations",
+        "laboratory_patterns"
+      ],
+      "properties": {
+        "forms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "definition",
+              "source_refs"
+            ],
+            "properties": {
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^SRC-[A-Z0-9-]+$"
+                },
+                "minItems": 1
+              }
+            }
+          }
+        },
+        "manifestations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "feature",
+              "frequencies"
+            ],
+            "properties": {
+              "frequencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "source_id"
+                  ],
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "pattern": "^SRC-[A-Z0-9-]+$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "laboratory_patterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "finding",
+              "frequencies"
+            ]
+          }
+        }
+      }
+    },
+    "differential_diagnosis": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "differentials"
+      ],
+      "properties": {
+        "differentials": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "condition",
+              "overlap",
+              "discriminators",
+              "discriminating_tests",
+              "supporting_evidence",
+              "evidence_status"
+            ],
+            "properties": {
+              "supporting_evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^SRC-[A-Z0-9-]+$"
+                }
+              },
+              "evidence_status": {
+                "enum": [
+                  "verified",
+                  "verified_case_report",
+                  "guideline_listed_only",
+                  "partial_inference",
+                  "no_verified_source_in_this_release"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagnostic_tests": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "tests"
+      ],
+      "properties": {
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "role",
+              "thresholds",
+              "performance",
+              "confounders",
+              "limitations",
+              "source_refs"
+            ],
+            "properties": {
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^SRC-[A-Z0-9-]+$"
+                },
+                "minItems": 1
+              },
+              "performance": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source_id"
+                  ],
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "pattern": "^SRC-[A-Z0-9-]+$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "dataset_id",
+        "version",
+        "generated",
+        "verification_date",
+        "provenance",
+        "file_inventory",
+        "redistributability",
+        "record_counts"
+      ],
+      "properties": {
+        "version": {
+          "const": "1.0.0-rc1"
+        },
+        "verification_date": {
+          "const": "2026-12-11"
+        },
+        "file_inventory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "sha256",
+              "bytes"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

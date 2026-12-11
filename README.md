@@ -11,7 +11,7 @@ JOY is an open-source, model-agnostic research project for organizing longitudin
 - Python 3.11+ standard-library-only command-line handoff.
 - Structured dog observations; preservation of missing information, source, units and reference intervals.
 - Illustrative conservative safety reminders, independent of any model.
-- Synthetic example and automated tests.
+- Synthetic example and automated tests. Local UTF-8 JSON input is limited to 1 MiB; ambiguous or non-finite input is rejected without echoing it.
 
 ```sh
 python -m venv .venv

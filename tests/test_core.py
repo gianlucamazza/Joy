@@ -47,7 +47,7 @@ class HandoffTest(unittest.TestCase):
         row = build_handoff(case(labs=[lab()]))["laboratory_observations"][0]
         self.assertEqual(row["unit"], "mg/dL")
         self.assertEqual(row["source"], "synthetic")
-        self.assertEqual(row["verification"], "user_supplied_unverified"])
+        self.assertEqual(row["verification"], "user_supplied_unverified")
 
     def test_invalid_inputs(self):
         invalid = [{"species": "cat"}, case(observations={"staggering": "false"}),

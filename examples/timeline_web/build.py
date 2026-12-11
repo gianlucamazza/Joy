@@ -9,6 +9,8 @@ from joy.timeline import SyntheticTimeline
 
 ANIMAL = "synthetic-web"
 EPISODES = ("episode-a", "episode-b")
+SNAPSHOTS = ("first-capture", "second-capture")
+STATES = {True: "true", False: "false", None: "unknown"}
 COPY = {
     "en": {
         "title": "Synthetic timeline", "skip": "Skip to timeline",
@@ -22,6 +24,11 @@ COPY = {
         "result_not_available": "Result unavailable", "not_collected": "Not collected",
         "activity": "Activity observation", "example": "Example measurement",
         "episode-a": "Episode A", "episode-b": "Episode B",
+        "snapshots": "Frozen snapshots", "snapshot_nav": "Choose a capture",
+        "snapshot_note": "Both captures show Episode A. The second includes a lab correction and an observation entered after the first capture.",
+        "first-capture": "First capture", "second-capture": "Second capture",
+        "cutoff": "Cutoff (UTC)", "alerts": "Illustrative alerts", "no_alerts": "No alerts in this snapshot",
+        "collapse": "Reported collapse",
     },
     "it": {
         "title": "Cronologia sintetica", "skip": "Vai alla cronologia",
@@ -35,11 +42,16 @@ COPY = {
         "result_not_available": "Risultato non disponibile", "not_collected": "Non raccolto",
         "activity": "Osservazione di attività", "example": "Misurazione di esempio",
         "episode-a": "Episodio A", "episode-b": "Episodio B",
+        "snapshots": "Snapshot congelati", "snapshot_nav": "Scegli una cattura",
+        "snapshot_note": "Entrambe le catture mostrano l’Episodio A. La seconda include un referto corretto e un’osservazione inserita dopo la prima cattura.",
+        "first-capture": "Prima cattura", "second-capture": "Seconda cattura",
+        "cutoff": "Cutoff (UTC)", "alerts": "Avvisi dimostrativi", "no_alerts": "Nessun avviso in questo snapshot",
+        "collapse": "Collasso riferito",
     },
 }
 
 
-def fixture_export():
+def build_fixture():
     with SyntheticTimeline() as db:
         db.create_animal(ANIMAL)
         for episode, day, reported in zip(EPISODES, ("01", "02"), (True, None)):
@@ -56,15 +68,47 @@ def fixture_export():
                 reported_unit="fixture-unit" if reported is True else None,
                 absence_reason=None if reported is True else "result_not_available",
             )
-        return db.export_animal_bundle(ANIMAL)
+        episode = EPISODES[0]
+        first = db.capture_episode_snapshot(ANIMAL, episode, "2026-03-01T10:00:00Z")
+        db.add_observation(ANIMAL, episode, "backfill", "fixture", "collapse",
+                           "2026-03-01T08:30:00Z", "2026-03-01T09:30:00Z", True)
+        correction = "2026-03-02T09:00:00Z"
+        db.add_lab_version(
+            ANIMAL, episode, "reading", "corrected", "fixture", "example",
+            observed_at="2026-03-01T08:00:00Z", source_issued_at=correction,
+            recorded_at=correction, model_visible_at=correction,
+            reported_value="3.00", reported_unit="fixture-unit", supersedes="initial",
+        )
+        second = db.capture_episode_snapshot(ANIMAL, episode, "2026-03-02T10:00:00Z")
+        snapshots = [
+            db.episode_handoff(ANIMAL, episode, snapshot_id=snapshot)
+            for snapshot in (first, second)
+        ]
+        return db.export_animal_bundle(ANIMAL), snapshots
 
 
-def record(heading, fields):
+def record(heading, fields, heading_level=4):
     details = "".join(
         f"<div><dt>{escape(label)}</dt><dd>{escape(value)}</dd></div>"
         for label, value in fields
     )
-    return f"<li><h4>{escape(heading)}</h4><dl>{details}</dl></li>"
+    tag = f"h{heading_level}"
+    return f"<li><{tag}>{escape(heading)}</{tag}><dl>{details}</dl></li>"
+
+
+def lab_versions(rows, labels, heading_level=4):
+    return "".join(
+        record(labels[row["code"]], (
+            (labels["version"], row["version_id"]),
+            (labels["observed"], row["observed_at"] or labels["unknown"]),
+            (labels["recorded"], row["recorded_at"]),
+            (labels["visibility"], row["model_visible_at"] or labels["unknown"]),
+            (labels["source"], row["source"]["id"]),
+            (labels["value"], row["reported_value"] or labels[row["absence_reason"]]),
+            (labels["unit"], row["reported_unit"] or labels["unknown"]),
+        ), heading_level)
+        for row in rows
+    )
 
 
 def episode_html(episode, labs, labels):
@@ -74,22 +118,11 @@ def episode_html(episode, labs, labels):
             (labels["observed"], row["observed_at"]),
             (labels["recorded"], row["recorded_at"]),
             (labels["source"], row["source"]["id"]),
-            (labels["reported"], labels[{True: "true", False: "false", None: "unknown"}[row["reported"]]]),
+            (labels["reported"], labels[STATES[row["reported"]]]),
         ))
         for row in episode["observations"]
     )
-    versions = "".join(
-        record(labels[row["code"]], (
-            (labels["version"], row["version_id"]),
-            (labels["observed"], row["observed_at"] or labels["unknown"]),
-            (labels["recorded"], row["recorded_at"]),
-            (labels["visibility"], row["model_visible_at"] or labels["unknown"]),
-            (labels["source"], row["source"]["id"]),
-            (labels["value"], row["reported_value"] or labels[row["absence_reason"]]),
-            (labels["unit"], row["reported_unit"] or labels["unknown"]),
-        ))
-        for row in labs if row["episode_id"] == episode["id"]
-    )
+    versions = lab_versions((row for row in labs if row["episode_id"] == episode["id"]), labels)
     return f"""<section id="{key}" aria-labelledby="{key}-heading">
   <h2 id="{key}-heading">{labels[episode["id"]]}</h2>
   <div class="records">
@@ -99,7 +132,33 @@ def episode_html(episode, labs, labels):
 </section>"""
 
 
-def render(bundle, language):
+def snapshot_html(key, report, labels):
+    timeline = report["timeline"]
+    cutoff = escape(timeline["as_of"])
+    episode = labels[timeline["episode_id"]]
+    collapse_state = labels[STATES[report["reported_observations"].get("collapse")]]
+    alerts = "".join(f'<li>{labels[row["rule"]]}</li>' for row in report["alerts"])
+    alert_status = f'<ul>{alerts}</ul>' if alerts else f'<p>{labels["no_alerts"]}</p>'
+    versions = lab_versions(report["timeline_lab_versions"], labels, heading_level=5)
+    return f"""<section aria-labelledby="{key}">
+  <h3 id="{key}" tabindex="-1">{labels[key]}</h3>
+  <dl>
+    <div><dt>{labels["episodes"]}</dt><dd>{episode}</dd></div>
+    <div><dt>{labels["cutoff"]}</dt><dd><time datetime="{cutoff}">{cutoff}</time></dd></div>
+  </dl>
+  <div class="records">
+    <div>
+      <h4>{labels["observations"]}</h4>
+      <dl><div><dt>{labels["collapse"]}</dt><dd>{collapse_state}</dd></div></dl>
+      <h4>{labels["alerts"]}</h4>
+      {alert_status}
+    </div>
+    <div><h4>{labels["labs"]}</h4><ul class="cards">{versions}</ul></div>
+  </div>
+</section>"""
+
+
+def render(bundle, snapshots, language):
     labels = COPY[language]
     timeline = bundle["timeline"]
     episodes = timeline["episodes"]
@@ -111,6 +170,12 @@ def render(bundle, language):
     )
     sections = "\n".join(
         episode_html(episode, bundle["lab_audit"]["versions"], labels) for episode in episodes
+    )
+    snapshot_links = "".join(
+        f'<li><a href="#{key}">{labels[key]}</a></li>' for key in SNAPSHOTS
+    )
+    captures = "\n".join(
+        snapshot_html(key, report, labels) for key, report in zip(SNAPSHOTS, snapshots)
     )
     return f"""<!doctype html>
 <html lang="{language}">
@@ -136,6 +201,12 @@ def render(bundle, language):
       <a class="download" href="timeline.json" download>{labels["download"]}</a>
     </div>
     <nav aria-label="{labels["episodes"]}"><ul>{episode_links}</ul></nav>
+    <section aria-labelledby="snapshots">
+      <h2 id="snapshots">{labels["snapshots"]}</h2>
+      <p>{labels["snapshot_note"]}</p>
+      <nav aria-label="{labels["snapshot_nav"]}"><ul>{snapshot_links}</ul></nav>
+      {captures}
+    </section>
     {sections}
   </main>
 </body>
@@ -148,9 +219,9 @@ def main():
     parser.add_argument("output", type=Path)
     output = parser.parse_args().output
     output.mkdir(parents=True, exist_ok=True)
-    bundle = fixture_export()
+    bundle, snapshots = build_fixture()
     for language, page in (("en", "index.html"), ("it", "it.html")):
-        (output / page).write_text(render(bundle, language), encoding="utf-8")
+        (output / page).write_text(render(bundle, snapshots, language), encoding="utf-8")
     (output / "timeline.json").write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
     shutil.copyfile(Path(__file__).with_name("timeline.css"), output / "timeline.css")
 

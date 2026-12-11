@@ -1,0 +1,181 @@
+{
+  "dataset_id": "joy-canine-hypoadrenocorticism-kb",
+  "title": "JOY canine hypoadrenocorticism (Addison's disease) knowledge package",
+  "version": "1.0.0-rc1",
+  "generated": "2026-12-11",
+  "verification_date": "2026-12-11",
+  "species": "Canis lupus familiaris",
+  "language": "en",
+  "status": "release_candidate_research_data_pending_veterinary_review_not_used_by_build_handoff",
+  "target_repository": "https://github.com/gianlucamazza/Joy",
+  "package_path": "knowledge/canine-hypoadrenocorticism/1.0.0-rc1",
+  "provenance": {
+    "prior_material_accessed": [
+      "https://github.com/gianlucamazza/morbo-di-addison-cani (GitHub API, commit 7829f0f)",
+      "saved copies of two sources listed in that guide (Bologna 2019 DOCP/therapy update; Lathan & Thompson 2018 PMC page), used as a topic checklist only and not included"
+    ],
+    "not_accessed_or_included": [
+      "private owner conversations",
+      "original veterinary reports or lab printouts",
+      "any data about JOY's founding animal"
+    ],
+    "retrieval_apis": [
+      "NCBI E-utilities esearch/esummary/efetch (PubMed)",
+      "Crossref REST API",
+      "doi.org resolution",
+      "publisher/regulator web pages via curl"
+    ],
+    "europe_pmc_license_lookup": "attempted during curation; timed out; all journal sources therefore marked redistributable=false",
+    "curation_method": "abstract/guideline-level extraction with original paraphrase; numbers copied verbatim; inferences flagged",
+    "layer_split": "clinical_evidence records split mechanically by statement_type: documented_fact -> data/evidence_facts.jsonl, inference -> inferences/evidence_inferences.jsonl; record contents unchanged",
+    "raw_inputs_included": false
+  },
+  "layers": {
+    "data": "curated documented facts, sources, structured catalogues and case index",
+    "inferences": "curator inferences; owner_facing_allowed=false; excluded from owner-facing output",
+    "safety_proposals_inactive": "proposed safety rules, all pending_veterinary_review; not active policy and not used by build_handoff()"
+  },
+  "veterinary_review": {
+    "status": "pending_veterinary_review",
+    "signed_off_by": null
+  },
+  "founding_case_policy": "JOY's founding case excluded from all records and must never be used for validation",
+  "record_counts": {
+    "data/case_index.jsonl": 13,
+    "data/evidence_facts.jsonl": 91,
+    "data/sources.jsonl": 66,
+    "inferences/evidence_inferences.jsonl": 8,
+    "safety-proposals/safety_evidence.jsonl": 14,
+    "data/clinical_features.json": {
+      "forms": 4,
+      "manifestations": 10,
+      "laboratory_patterns": 12
+    },
+    "data/differential_diagnosis.json": 12,
+    "data/diagnostic_tests.json": 11
+  },
+  "evidence_breakdown": {
+    "statement_type": {
+      "documented_fact": 91,
+      "inference": 8
+    },
+    "category": {
+      "etiology_pathophysiology": 6,
+      "epidemiology_genetics": 11,
+      "clinical_manifestations": 11,
+      "hematology_biochemistry": 9,
+      "differential_diagnosis": 9,
+      "diagnostic_tests": 16,
+      "crisis_emergencies": 5,
+      "therapy_monitoring": 11,
+      "prognosis_qol": 5,
+      "diagnostic_delays_errors": 9,
+      "documented_cases": 3,
+      "owner_experiences": 4
+    },
+    "owner_facing_allowed": {
+      "true": 73,
+      "false": 26
+    }
+  },
+  "redistributability": {
+    "sources_redistributable_true": 1,
+    "sources_redistributable_false": 65,
+    "record_text": "original curation, Apache-2.0, redistributable",
+    "third_party_text_included": false
+  },
+  "file_inventory": [
+    {
+      "path": "data/case_index.jsonl",
+      "sha256": "b456da062adc2bbddc9d3a279d83629aee56be0127d42fb6682a468849533e52",
+      "bytes": 16939,
+      "layer": "data",
+      "records": 13,
+      "schema_ref": "#/$defs/case_index"
+    },
+    {
+      "path": "data/clinical_features.json",
+      "sha256": "16b8eb989dfc15e083ca72e625bbe21133c4cf8ad7ebda60acccd5022fc27e66",
+      "bytes": 8997,
+      "layer": "data",
+      "schema_ref": "#/$defs/clinical_features"
+    },
+    {
+      "path": "data/diagnostic_tests.json",
+      "sha256": "bc431ef533306ee27e48837d0b182eafebe659b3597dbd338062d69d6d6b00ae",
+      "bytes": 11059,
+      "layer": "data",
+      "schema_ref": "#/$defs/diagnostic_tests"
+    },
+    {
+      "path": "data/differential_diagnosis.json",
+      "sha256": "2ce26b2306dd5d148db1d6ec0ba46272dbf8e6c72061342f362e7c144a4542fe",
+      "bytes": 7728,
+      "layer": "data",
+      "schema_ref": "#/$defs/differential_diagnosis"
+    },
+    {
+      "path": "data/evidence_facts.jsonl",
+      "sha256": "2102aea6e055d5701ac9c895357088d2d5fabcc4764ebdadce32848178a4e248",
+      "bytes": 124519,
+      "layer": "data",
+      "records": 91,
+      "schema_ref": "#/$defs/clinical_evidence"
+    },
+    {
+      "path": "data/sources.jsonl",
+      "sha256": "e27c4fe3bb8b805ca1805e973c1c384fa0987346485105064bba3c715900cbc7",
+      "bytes": 72057,
+      "layer": "data",
+      "records": 66,
+      "schema_ref": "#/$defs/source"
+    },
+    {
+      "path": "docs/AUDIT.md",
+      "sha256": "2700af1c35d4d57781bb5a70744f544c8b559278c7233e7b9026c26e9f5498f1",
+      "bytes": 10191,
+      "layer": "documentation"
+    },
+    {
+      "path": "docs/DATA_CARD.md",
+      "sha256": "ecb3803765b34cd0405222920efe0d04da8bee0ec983dcef23aa4b39bc045bf7",
+      "bytes": 5521,
+      "layer": "documentation"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "408166ba8cbd9ae75947980bc4216178d3e320d3a4bb080fadb71473a6baab97",
+      "bytes": 8158,
+      "layer": "documentation"
+    },
+    {
+      "path": "docs/RESEARCH_GAPS.md",
+      "sha256": "5ced880be2327d0eb12e10a740f370b1fb4cd066eb071551151e1d61c98e9ab6",
+      "bytes": 5931,
+      "layer": "documentation"
+    },
+    {
+      "path": "inferences/evidence_inferences.jsonl",
+      "sha256": "68c07b87d15cc32ba50d6825164cb547859234df3fc1ecec7d3a5617d6fd66c9",
+      "bytes": 11491,
+      "layer": "inferences",
+      "records": 8,
+      "schema_ref": "#/$defs/clinical_evidence"
+    },
+    {
+      "path": "safety-proposals/safety_evidence.jsonl",
+      "sha256": "3458f10967ea2f0f2c619e3d4ae88ec77ffa76c427cfc0c209f8f16d5f75021c",
+      "bytes": 12481,
+      "layer": "safety_proposals_inactive",
+      "records": 14,
+      "schema_ref": "#/$defs/safety_evidence"
+    },
+    {
+      "path": "schema.json",
+      "sha256": "8006968e128fa372aa0e2646ef8fd03d2822ae75493b73b6e50d502e2ffbab04",
+      "bytes": 19286,
+      "layer": "package"
+    }
+  ],
+  "license": "Apache-2.0 for original record text and schema; third-party sources retain their own terms"
+}

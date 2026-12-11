@@ -1,0 +1,279 @@
+{
+  "dataset": {
+    "dataset_id": "joy-canine-hypoadrenocorticism-kb",
+    "version": "1.0.0-rc1",
+    "verification_date": "2026-12-11",
+    "species": "Canis lupus familiaris",
+    "veterinary_review_status": "pending_veterinary_review",
+    "license": "Apache-2.0 (original curation); cited sources retain their own terms"
+  },
+  "differentials": [
+    {
+      "id": "DDX-AKI",
+      "condition": "Acute kidney injury / primary renal disease",
+      "overlap": [
+        "azotaemia",
+        "hyperkalaemia",
+        "low urine specific gravity",
+        "vomiting"
+      ],
+      "discriminators": [
+        "ACTH stimulation test",
+        "rapid azotaemia resolution with fluids suggests prerenal HA",
+        "stress leukogram presence favours non-HA"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation",
+        "basal cortisol screen",
+        "urinalysis"
+      ],
+      "supporting_evidence": [
+        "SRC-AAHA2023",
+        "SRC-ROSCA2026",
+        "SRC-PETERSON1996",
+        "SRC-MSDVET2024"
+      ],
+      "refuting_or_caution": "3/34 AKI dogs in one small cohort had HA; renal failure can itself lower Na:K.",
+      "evidence_status": "verified"
+    },
+    {
+      "id": "DDX-TRICHURIS",
+      "condition": "Trichuriasis (whipworm) pseudohypoadrenocorticism",
+      "overlap": [
+        "hyponatraemia",
+        "hyperkalaemia",
+        "Na:K as low as 13.2",
+        "diarrhoea",
+        "dehydration"
+      ],
+      "discriminators": [
+        "normal ACTH stimulation",
+        "normal or high aldosterone",
+        "faecal parasitology"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation",
+        "faecal flotation",
+        "aldosterone"
+      ],
+      "supporting_evidence": [
+        "SRC-DIBARTOLA1985",
+        "SRC-GRAVES1994",
+        "SRC-RUCKSTUHL2002",
+        "SRC-CERVONE2024",
+        "SRC-AAHA2023"
+      ],
+      "evidence_status": "verified"
+    },
+    {
+      "id": "DDX-GI-OTHER",
+      "condition": "Other primary GI disease (salmonellosis, perforated duodenal ulcer)",
+      "overlap": [
+        "low Na:K",
+        "vomiting",
+        "diarrhoea"
+      ],
+      "discriminators": [
+        "normal ACTH stimulation",
+        "resolution after treating primary disease"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation"
+      ],
+      "supporting_evidence": [
+        "SRC-DIBARTOLA1985"
+      ],
+      "evidence_status": "verified"
+    },
+    {
+      "id": "DDX-CIE",
+      "condition": "Chronic inflammatory enteropathy / IBD / protein-losing enteropathy",
+      "overlap": [
+        "chronic GI signs",
+        "hypoalbuminaemia",
+        "hypocholesterolaemia",
+        "low basal cortisol in some"
+      ],
+      "discriminators": [
+        "post-ACTH cortisol",
+        "endogenous ACTH / cortisol-to-ACTH ratio",
+        "repeat basal cortisol"
+      ],
+      "discriminating_tests": [
+        "basal cortisol",
+        "ACTH stimulation",
+        "eACTH"
+      ],
+      "supporting_evidence": [
+        "SRC-GALLEGO2022",
+        "SRC-HAUCK2020",
+        "SRC-TARDO2024",
+        "SRC-WAKAYAMA2017",
+        "SRC-AAHA2023"
+      ],
+      "refuting_or_caution": "Basal cortisol < 2 mcg/dL is common in chronic GI disease without HA (28-47.5%).",
+      "evidence_status": "verified"
+    },
+    {
+      "id": "DDX-HEPATIC",
+      "condition": "Hepatic dysfunction / failure",
+      "overlap": [
+        "hypoalbuminaemia",
+        "hypocholesterolaemia",
+        "hypoglycaemia"
+      ],
+      "discriminators": [
+        "ACTH stimulation"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation",
+        "liver function tests"
+      ],
+      "supporting_evidence": [
+        "SRC-AAHA2023"
+      ],
+      "evidence_status": "guideline_listed_only"
+    },
+    {
+      "id": "DDX-THIRDSPACE",
+      "condition": "Third-space fluid loss (e.g. chylothorax), reperfusion injury, acidosis",
+      "overlap": [
+        "hyponatraemia",
+        "hyperkalaemia"
+      ],
+      "discriminators": [
+        "ACTH stimulation",
+        "imaging for effusions"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation"
+      ],
+      "supporting_evidence": [
+        "SRC-AAHA2023",
+        "SRC-SCHAER2001"
+      ],
+      "evidence_status": "guideline_listed_only"
+    },
+    {
+      "id": "DDX-PREGNANCY",
+      "condition": "Pregnancy-associated hyponatraemia/hyperkalaemia",
+      "overlap": [
+        "low Na:K"
+      ],
+      "discriminators": [
+        "ACTH stimulation"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation"
+      ],
+      "supporting_evidence": [
+        "SRC-SCHAER2001"
+      ],
+      "evidence_status": "verified_case_report"
+    },
+    {
+      "id": "DDX-ARTEFACT",
+      "condition": "Laboratory artefact (thrombocytosis, haemolysis: pseudohyperkalaemia)",
+      "overlap": [
+        "hyperkalaemia"
+      ],
+      "discriminators": [
+        "repeat sample",
+        "plasma vs serum potassium"
+      ],
+      "discriminating_tests": [
+        "repeat electrolytes"
+      ],
+      "supporting_evidence": [
+        "SRC-AAHA2023"
+      ],
+      "evidence_status": "guideline_listed_only"
+    },
+    {
+      "id": "DDX-MEGAESOPHAGUS-NM",
+      "condition": "Megaoesophagus from myasthenia gravis or other neuromuscular disease",
+      "overlap": [
+        "regurgitation",
+        "weakness"
+      ],
+      "discriminators": [
+        "ACTH stimulation",
+        "acetylcholine receptor antibody",
+        "both may coexist"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation",
+        "AChR antibody"
+      ],
+      "supporting_evidence": [
+        "SRC-WHITLEY1995",
+        "SRC-AZARGOUN2024",
+        "SRC-BARTGES1992"
+      ],
+      "evidence_status": "verified_case_report"
+    },
+    {
+      "id": "DDX-HYPOGLYCAEMIA-OTHER",
+      "condition": "Other causes of hypoglycaemic seizures (e.g. insulinoma)",
+      "overlap": [
+        "hypoglycaemia",
+        "seizures"
+      ],
+      "discriminators": [
+        "cortisol testing after common causes excluded"
+      ],
+      "discriminating_tests": [
+        "ACTH stimulation",
+        "paired glucose/insulin (clinician)"
+      ],
+      "supporting_evidence": [
+        "SRC-SYME1998",
+        "SRC-LEVY1994"
+      ],
+      "refuting_or_caution": "Insulinoma itself was not sourced in this release; listed as an analytical inference only.",
+      "evidence_status": "partial_inference"
+    },
+    {
+      "id": "DDX-PRIOR-STEROID",
+      "condition": "Iatrogenic HPA suppression after exogenous glucocorticoids",
+      "overlap": [
+        "low basal cortisol",
+        "flat ACTH stimulation"
+      ],
+      "discriminators": [
+        "exposure history",
+        "endogenous ACTH (suppressed vs high in primary)",
+        "haptoglobin/CRP pattern",
+        "retest after washout"
+      ],
+      "discriminating_tests": [
+        "eACTH",
+        "history",
+        "repeat ACTH stimulation"
+      ],
+      "supporting_evidence": [
+        "SRC-TARDO2024",
+        "SRC-DASILVA2026",
+        "SRC-DELBALDO2024",
+        "SRC-AAHA2023"
+      ],
+      "evidence_status": "verified"
+    },
+    {
+      "id": "DDX-SEPSIS-DKA-HGE",
+      "condition": "Sepsis, diabetic ketoacidosis, acute haemorrhagic diarrhoea syndrome",
+      "overlap": [
+        "shock",
+        "vomiting",
+        "electrolyte derangement"
+      ],
+      "discriminators": [],
+      "discriminating_tests": [
+        "ACTH stimulation"
+      ],
+      "supporting_evidence": [],
+      "refuting_or_caution": "No primary source for these specific mimics was verified in this release; included as analytical inference pending sourcing (see RESEARCH_GAPS.md).",
+      "evidence_status": "no_verified_source_in_this_release"
+    }
+  ]
+}

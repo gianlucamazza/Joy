@@ -1,0 +1,347 @@
+{
+  "dataset": {
+    "dataset_id": "joy-canine-hypoadrenocorticism-kb",
+    "version": "1.0.0-rc1",
+    "verification_date": "2026-12-11",
+    "species": "Canis lupus familiaris",
+    "veterinary_review_status": "pending_veterinary_review",
+    "license": "Apache-2.0 (original curation); cited sources retain their own terms"
+  },
+  "forms": [
+    {
+      "id": "FORM-TYPICAL",
+      "name": "Primary hypoadrenocorticism with hyponatraemia and/or hyperkalaemia (classic/typical)",
+      "definition": "Glucocorticoid deficiency confirmed by ACTH stimulation with electrolyte abnormalities implying mineralocorticoid deficiency.",
+      "source_refs": [
+        "SRC-AAHA2023",
+        "SRC-MSDVET2024",
+        "SRC-LATHAN2018"
+      ]
+    },
+    {
+      "id": "FORM-EEH",
+      "name": "Eunatraemic eukalaemic hypoadrenocorticism (EEH; historically 'atypical' or glucocorticoid-deficient)",
+      "definition": "Confirmed cortisol deficiency with sodium and potassium within reference intervals; may progress to electrolyte abnormalities.",
+      "terminology_note": "Recent literature prefers 'eunatraemic eukalaemic' because 'atypical' has been used inconsistently (electrolyte-normal vs isolated glucocorticoid deficiency); EEH does not prove intact zona glomerulosa.",
+      "source_refs": [
+        "SRC-TARDO2024",
+        "SRC-SHERROD2025",
+        "SRC-EIERMANN2025",
+        "SRC-WAKAYAMA2017",
+        "SRC-ABRAMSOGG2026"
+      ]
+    },
+    {
+      "id": "FORM-SECONDARY",
+      "name": "Secondary hypoadrenocorticism (ACTH deficiency)",
+      "definition": "Low/undetectable endogenous ACTH with cortisol deficiency; rare.",
+      "source_refs": [
+        "SRC-PETERSON1996",
+        "SRC-MSDVET2024",
+        "SRC-SYME1998"
+      ]
+    },
+    {
+      "id": "FORM-IATROGENIC",
+      "name": "Iatrogenic hypoadrenocorticism / HPA suppression",
+      "definition": "Adrenocortical insufficiency after mitotane/trilostane treatment, or HPA suppression after exogenous glucocorticoids.",
+      "source_refs": [
+        "SRC-MSDVET2024",
+        "SRC-SHERROD2025",
+        "SRC-DELBALDO2024"
+      ]
+    }
+  ],
+  "manifestations": [
+    {
+      "feature": "lethargy",
+      "typical": true,
+      "eeh": true,
+      "frequencies": [
+        {
+          "value": "51/66 (77.3%)",
+          "cohort": "UK primary care, lab-confirmed",
+          "source_id": "SRC-SCHOFIELD2021"
+        },
+        {
+          "value": "64.8%",
+          "cohort": "Swiss tertiary, n=54",
+          "source_id": "SRC-EIERMANN2025"
+        }
+      ]
+    },
+    {
+      "feature": "anorexia_hyporexia",
+      "typical": true,
+      "eeh": true,
+      "frequencies": [
+        {
+          "value": "48/66 (abstract prints 66.7%; arithmetic 72.7%)",
+          "cohort": "UK primary care",
+          "source_id": "SRC-SCHOFIELD2021"
+        },
+        {
+          "value": "68.5%",
+          "cohort": "Swiss tertiary",
+          "source_id": "SRC-EIERMANN2025"
+        }
+      ]
+    },
+    {
+      "feature": "vomiting",
+      "typical": true,
+      "eeh": true,
+      "frequencies": [
+        {
+          "value": "48/66",
+          "cohort": "UK primary care",
+          "source_id": "SRC-SCHOFIELD2021"
+        },
+        {
+          "value": "57.4%",
+          "cohort": "Swiss tertiary",
+          "source_id": "SRC-EIERMANN2025"
+        }
+      ]
+    },
+    {
+      "feature": "weakness_dehydration_on_exam",
+      "typical": true,
+      "eeh": null,
+      "frequencies": [],
+      "note": "Common on examination (no percentages in abstract).",
+      "source_refs": [
+        "SRC-PETERSON1996"
+      ]
+    },
+    {
+      "feature": "chronic_waxing_waning_gi_signs",
+      "typical": true,
+      "eeh": true,
+      "frequencies": [],
+      "note": "Signs wax and wane and may be stress-triggered; EEH typically presents with chronic GI signs.",
+      "source_refs": [
+        "SRC-MSDVET2024",
+        "SRC-TARDO2024"
+      ]
+    },
+    {
+      "feature": "melaena_haematochezia",
+      "typical": true,
+      "eeh": true,
+      "frequencies": [
+        {
+          "value": "4/6",
+          "cohort": "HA dogs among chronic GI cases (all eunatraemic eukalaemic)",
+          "source_id": "SRC-HAUCK2020"
+        }
+      ]
+    },
+    {
+      "feature": "regurgitation_megaoesophagus",
+      "typical": false,
+      "eeh": true,
+      "frequencies": [
+        {
+          "value": "0/22",
+          "cohort": "radiographic study, untreated primary HA",
+          "source_id": "SRC-MELIAN1999"
+        }
+      ],
+      "note": "Rare; case reports in glucocorticoid-deficient dogs.",
+      "source_refs": [
+        "SRC-BARTGES1992",
+        "SRC-WHITLEY1995",
+        "SRC-LIFTON1996",
+        "SRC-AZARGOUN2024"
+      ]
+    },
+    {
+      "feature": "bradycardia_av_block",
+      "typical": true,
+      "eeh": false,
+      "frequencies": [],
+      "note": "Linked to hyperkalaemia; case reports.",
+      "source_refs": [
+        "SRC-MCGRATH2022",
+        "SRC-PASCA2025",
+        "SRC-MSDVET2024"
+      ]
+    },
+    {
+      "feature": "hypoglycaemic_seizures_neurological_signs",
+      "typical": true,
+      "eeh": true,
+      "frequencies": [],
+      "source_refs": [
+        "SRC-LEVY1994",
+        "SRC-SYME1998",
+        "SRC-MORRIS2025"
+      ]
+    },
+    {
+      "feature": "radiographic_microcardia_small_vena_cava",
+      "typical": true,
+      "eeh": null,
+      "frequencies": [
+        {
+          "value": "45.5% microcardia; 54.5% small caudal vena cava",
+          "cohort": "22 untreated primary HA",
+          "source_id": "SRC-MELIAN1999"
+        }
+      ]
+    }
+  ],
+  "laboratory_patterns": [
+    {
+      "finding": "hyperkalaemia",
+      "frequencies": [
+        {
+          "value": "215/225",
+          "source_id": "SRC-PETERSON1996"
+        },
+        {
+          "value": "47/53 (88.7%)",
+          "source_id": "SRC-SCHOFIELD2021"
+        },
+        {
+          "value": "76%",
+          "cohort": "SCWT",
+          "source_id": "SRC-HAVILAND2016"
+        }
+      ]
+    },
+    {
+      "finding": "hyponatraemia",
+      "frequencies": [
+        {
+          "value": "183/225",
+          "source_id": "SRC-PETERSON1996"
+        },
+        {
+          "value": "46/53 (86.8%)",
+          "source_id": "SRC-SCHOFIELD2021"
+        },
+        {
+          "value": "63%",
+          "cohort": "SCWT",
+          "source_id": "SRC-HAVILAND2016"
+        }
+      ]
+    },
+    {
+      "finding": "electrolytes_within_range",
+      "frequencies": [
+        {
+          "value": "nearly 1 in 4",
+          "source_id": "SRC-AAHA2023"
+        },
+        {
+          "value": "8/25 (32%)",
+          "cohort": "NSDTR",
+          "source_id": "SRC-HUGHES2007"
+        },
+        {
+          "value": "11/54",
+          "cohort": "Swiss tertiary",
+          "source_id": "SRC-EIERMANN2025"
+        },
+        {
+          "value": "26/123 spontaneous with known form",
+          "cohort": "US cohort",
+          "source_id": "SRC-SHERROD2025"
+        }
+      ]
+    },
+    {
+      "finding": "azotaemia_with_usg_lt_1.030",
+      "frequencies": [
+        {
+          "value": "99/172 (57.6%) of dogs with urinalysis",
+          "source_id": "SRC-PETERSON1996"
+        }
+      ]
+    },
+    {
+      "finding": "hypercalcaemia",
+      "frequencies": [
+        {
+          "value": "69/225",
+          "source_id": "SRC-PETERSON1996"
+        },
+        {
+          "value": "36%",
+          "cohort": "SCWT",
+          "source_id": "SRC-HAVILAND2016"
+        }
+      ]
+    },
+    {
+      "finding": "absence_of_stress_leukogram_lymphocytosis_eosinophilia",
+      "frequencies": [],
+      "note": "Lymphocyte count adds discriminating value to Na:K.",
+      "source_refs": [
+        "SRC-SETH2011",
+        "SRC-THOMPSON2007",
+        "SRC-MSDVET2024"
+      ]
+    },
+    {
+      "finding": "hypoalbuminaemia",
+      "frequencies": [
+        {
+          "value": "87%",
+          "cohort": "atypical HA (n=40)",
+          "source_id": "SRC-WAKAYAMA2017"
+        }
+      ]
+    },
+    {
+      "finding": "hypocholesterolaemia",
+      "frequencies": [
+        {
+          "value": "76%",
+          "cohort": "atypical HA (n=40)",
+          "source_id": "SRC-WAKAYAMA2017"
+        }
+      ]
+    },
+    {
+      "finding": "anaemia_in_eeh",
+      "frequencies": [
+        {
+          "value": "OR 14.19 vs typical",
+          "source_id": "SRC-EIERMANN2025"
+        }
+      ]
+    },
+    {
+      "finding": "hyperphosphataemia_in_typical",
+      "frequencies": [
+        {
+          "value": "OR 23.33 vs EEH",
+          "source_id": "SRC-EIERMANN2025"
+        }
+      ]
+    },
+    {
+      "finding": "crp_above_10_mg_L",
+      "frequencies": [
+        {
+          "value": "38/51 (75%)",
+          "source_id": "SRC-TONG2026"
+        }
+      ]
+    },
+    {
+      "finding": "hypoglycaemia",
+      "frequencies": [],
+      "note": "Can be severe; frequency not quantified in verified abstracts.",
+      "source_refs": [
+        "SRC-MSDVET2024",
+        "SRC-LIFTON1996",
+        "SRC-PASCA2025"
+      ]
+    }
+  ]
+}

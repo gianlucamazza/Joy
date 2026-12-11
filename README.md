@@ -23,7 +23,7 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 
 Without installation: `PYTHONPATH=src python -m joy examples/synthetic_urgent.json`.
 
-No network access or telemetry in the CLI. No LLM, OCR, diagnosis ranking, persistent case store or web application yet. Use synthetic data only. Do not post clinical records in public issues.
+No network access or telemetry in the CLI. No LLM, OCR, diagnosis ranking, real-case store or web application yet. Use synthetic data only. Do not post clinical records in public issues.
 
 ## Research and governance
 
@@ -34,6 +34,7 @@ No network access or telemetry in the CLI. No LLM, OCR, diagnosis ranking, persi
 - [Public origin and educational scenario](docs/CASE-001.md)
 - [Sources](docs/SOURCES.md) and [Addison evidence design](docs/ADDISON-EVIDENCE.md)
 - [Offline evidence intake](docs/EVIDENCE-INTAKE.md): validates the synthetic envelope only; no approved corpus or clinical retrieval.
+- [Synthetic longitudinal store](docs/SYNTHETIC-TIMELINE.md): local fixture-only episodes, provenance and timeline.
 - [Roadmap](docs/ROADMAP.md)
 - [Publication and privacy](docs/PUBLICATION.md)
 

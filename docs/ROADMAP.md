@@ -15,6 +15,7 @@ clinical acceptance. This roadmap supersedes the earlier four-phase numbering.
 | M6 — Independent Clinical Validation | M2–M5, external approvals | Preregistered retrospective evaluation, then approved silent prospective evaluation; blinded adjudication, group splits and uncertainty reporting. |
 | M7 — Public Research Release | engineering gates; M6 for clinical claims | Reviewed scope and artifact provenance; signed go/no-go for any owner-facing clinical deployment. Only approved or clearly synthetic materials released. |
 
-Next: M0 CI/CLI foundation → M1 synthetic quarantine. Original records, the
-founding transcript and external datasets remain private. No publication date or
+Current focus: keep M1/M2 candidate evidence separate from approved retrieval
+while advancing the M3 synthetic timeline. Original records, the founding
+transcript and external datasets remain private. No publication date or
 clinical-performance claim is implied. See [release readiness](RELEASE.md).

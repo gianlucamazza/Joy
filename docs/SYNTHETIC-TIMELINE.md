@@ -28,3 +28,25 @@ records.** Logical deletion is not secure erasure of files, journals, backups
 or exported copies. There is no shared-service authorization, encryption,
 report ingestion, treatment tracking, clinical export, GUI or migration of
 real data. Production controls and clinician review remain independent gates.
+
+## Versioned lab fixtures
+
+`add_lab_version` appends an exact version of a fictional reading. The identity
+is scoped by animal, episode and lineage; a correction refers to a prior version
+of the same source, code and observation time. Independent reports stay in
+separate lineages. Literal values and units are not normalized. Missing values
+use `unknown`, `not_collected`, or `result_not_available`.
+
+Collection, source issuance, recording and first evidenced model visibility
+are distinct UTC timestamps. The last is supplied by the synthetic fixture,
+never inferred from generation or recording. `lab_as_of` returns the newest
+version visible at a specified cutoff per lineage. Unknown visibility stays
+in the audit only. An optional `cutoff_sequence` freezes a ledger prefix so a
+later backfill cannot change a previously frozen view. A single dated regression
+in `test_lab_as_of_does_not_backdate_and_preserves_audit` covers the historical
+original, next-day correction, and independent conflicting report.
+
+`export_lab_audit` includes all versions for one animal separately from the
+unchanged Boolean observation export. A v1 synthetic database is upgraded
+on open; the migration and scoped logical deletion are covered by tests. These
+fixtures and interfaces are not an authorization or interoperability boundary.

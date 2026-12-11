@@ -1,4 +1,5 @@
 from pathlib import Path
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -63,11 +64,11 @@ class TimelineTest(unittest.TestCase):
 
     def test_refuses_to_initialize_an_unrelated_database(self):
         other = Path(self.tmp.name) / "unrelated.sqlite"
-        with sqlite3.connect(other) as conn:
+        with closing(sqlite3.connect(other)) as conn, conn:
             conn.execute("CREATE TABLE unrelated (id INTEGER)")
         with self.assertRaises(ValueError):
             SyntheticTimeline(other)
-        with sqlite3.connect(other) as conn:
+        with closing(sqlite3.connect(other)) as conn, conn:
             self.assertEqual(conn.execute("SELECT name FROM sqlite_schema").fetchall(),
                              [("unrelated",)])
 
@@ -173,10 +174,22 @@ class TimelineTest(unittest.TestCase):
         self.assertEqual([x["version_id"] for x in self.view(
             cutoff, cutoff_sequence=frozen_sequence)], ["v1"])
 
+    def test_review_schema_migrates_v2_with_existing_lab(self):
+        self.lab()
+        before = self.store.export_lab_audit("synthetic-a")
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute("DROP TABLE lab_extracts")
+            conn.execute("PRAGMA user_version = 2")
+        with SyntheticTimeline(self.path) as opened:
+            self.assertEqual(opened.export_lab_audit("synthetic-a"), before)
+        with SyntheticTimeline(self.path, read_only=True) as opened:
+            self.assertEqual(opened.export_lab_audit("synthetic-a"), before)
+
     def test_lab_migrates_v1_and_cascades_on_deletion(self):
         self.add("synthetic-a", "old-event", 1, True)
         before = self.store.export_animal("synthetic-a")
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute("DROP TABLE lab_extracts")
             conn.execute("DROP TABLE IF EXISTS lab_versions")
             conn.execute("PRAGMA user_version = 1")
         with SyntheticTimeline(self.path) as opened:

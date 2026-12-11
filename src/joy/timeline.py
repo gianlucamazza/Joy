@@ -1,10 +1,12 @@
 """Local persistence for synthetic canine research examples, not clinical records."""
 from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
 import re
 import sqlite3
 
 _APP_ID = 0x4A4F5901
-_VERSION = 2
+_VERSION = 3
 _ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 
@@ -42,6 +44,22 @@ _LAB_DDL = (
     """CREATE UNIQUE INDEX one_lab_root ON lab_versions (animal_id, episode_id, lineage_id)
        WHERE supersedes IS NULL""",
 )
+_REVIEW_DDL = """CREATE TABLE lab_extracts (
+    animal_id TEXT NOT NULL, episode_id TEXT NOT NULL, lineage_id TEXT NOT NULL,
+    version_id TEXT NOT NULL, source_id TEXT NOT NULL, code TEXT NOT NULL,
+    page INTEGER NOT NULL, observed_at TEXT, reported_value TEXT NOT NULL,
+    reported_unit TEXT NOT NULL, low TEXT, high TEXT, supersedes TEXT,
+    confirmed_at TEXT, sequence INTEGER UNIQUE REFERENCES lab_versions(sequence) ON DELETE CASCADE,
+    PRIMARY KEY (animal_id, episode_id, lineage_id, version_id),
+    FOREIGN KEY (animal_id, episode_id) REFERENCES episodes(animal_id, id) ON DELETE CASCADE
+)"""
+_DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+
+
+def _decimal(value):
+    return Decimal(value) if value is not None and _DECIMAL.fullmatch(value) else None
+
+
 _LAB_FIELDS = (
     "sequence", "episode_id", "lineage_id", "version_id", "source_id", "code",
     "observed_at", "source_issued_at", "recorded_at", "model_visible_at",
@@ -88,26 +106,33 @@ def _timestamp(value):
 class SyntheticTimeline:
     """Versioned SQLite fixture store. It does not detect or protect private data."""
 
-    def __init__(self, path=":memory:"):
-        self._db = sqlite3.connect(path)
+    def __init__(self, path=":memory:", *, read_only=False, require_current=False):
+        if read_only or require_current:
+            mode = "ro" if read_only else "rw"
+            self._db = sqlite3.connect(Path(path).resolve().as_uri() + f"?mode={mode}", uri=True)
+        else:
+            self._db = sqlite3.connect(path)
         try:
             self._db.execute("PRAGMA foreign_keys = ON")
             with self._db:
-                self._db.execute("BEGIN IMMEDIATE")
+                self._db.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
                 app_id = self._db.execute("PRAGMA application_id").fetchone()[0]
                 version = self._db.execute("PRAGMA user_version").fetchone()[0]
                 if (app_id, version) == (_APP_ID, _VERSION):
                     return
+                if read_only or require_current:
+                    raise ValueError("A current JOY timeline database is required")
                 if (app_id, version) == (_APP_ID, 1):
                     for statement in _LAB_DDL:
                         self._db.execute(statement)
-                else:
+                elif (app_id, version) != (_APP_ID, 2):
                     objects = self._db.execute("SELECT 1 FROM sqlite_schema LIMIT 1").fetchone()
                     if app_id or version or objects:
                         raise ValueError("Not a supported JOY synthetic timeline database")
                     for statement in _DDL + _LAB_DDL:
                         self._db.execute(statement)
                     self._db.execute(f"PRAGMA application_id = {_APP_ID}")
+                self._db.execute(_REVIEW_DDL)
                 self._db.execute(f"PRAGMA user_version = {_VERSION}")
         except (sqlite3.Error, ValueError):
             self._db.close()
@@ -151,6 +176,19 @@ class SyntheticTimeline:
         Visibility is supplied by the synthetic fixture, not derived from reported
         dates. The store is not an ingestion or authorization boundary for real data.
         """
+        with self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            return self._append_lab(
+                animal_id, episode_id, lineage_id, version_id, source_id, code,
+                observed_at=observed_at, source_issued_at=source_issued_at,
+                recorded_at=recorded_at, model_visible_at=model_visible_at,
+                reported_value=reported_value, reported_unit=reported_unit,
+                absence_reason=absence_reason, supersedes=supersedes,
+            )
+
+    def _append_lab(self, animal_id, episode_id, lineage_id, version_id, source_id, code,
+                    *, observed_at, source_issued_at, recorded_at, model_visible_at,
+                    reported_value, reported_unit=None, absence_reason=None, supersedes=None):
         scope = (_animal(animal_id), _identifier(episode_id), _identifier(lineage_id))
         version_id, source_id, code = map(_identifier, (version_id, source_id, code))
         if supersedes is not None:
@@ -172,35 +210,103 @@ class SyntheticTimeline:
             raise ValueError("A reported result cannot also be absent")
 
         try:
-            with self._db:
-                self._db.execute("BEGIN IMMEDIATE")
-                if supersedes is not None:
-                    parent = self._db.execute(
-                        """SELECT source_id, code, observed_at, source_issued_at, recorded_at,
-                                  model_visible_at FROM lab_versions
-                           WHERE animal_id=? AND episode_id=? AND lineage_id=? AND version_id=?""",
-                        (*scope, supersedes),
-                    ).fetchone()
-                    if parent is None or parent[:3] != (source_id, code, observed):
-                        raise ValueError("Correction must match an earlier version of this reading")
-                    if (
-                        recorded < parent[4]
-                        or (issued is not None and parent[3] is not None and issued < parent[3])
-                        or (visible is not None and (parent[5] is None or visible < parent[5]))
-                    ):
-                        raise ValueError("Correction cannot precede its parent")
-                cursor = self._db.execute(
-                    """INSERT INTO lab_versions (
-                           animal_id, episode_id, lineage_id, version_id, source_id, code,
-                           observed_at, source_issued_at, recorded_at, model_visible_at,
-                           reported_value, reported_unit, absence_reason, supersedes
-                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (*scope, version_id, source_id, code, observed, issued, recorded,
-                     visible, value, unit, absence_reason, supersedes),
-                )
+            if supersedes is not None:
+                parent = self._db.execute(
+                    """SELECT source_id, code, observed_at, source_issued_at, recorded_at,
+                              model_visible_at FROM lab_versions
+                       WHERE animal_id=? AND episode_id=? AND lineage_id=? AND version_id=?""",
+                    (*scope, supersedes),
+                ).fetchone()
+                if parent is None or parent[:3] != (source_id, code, observed):
+                    raise ValueError("Correction must match an earlier version of this reading")
+                if (
+                    recorded < parent[4]
+                    or (issued is not None and parent[3] is not None and issued < parent[3])
+                    or (visible is not None and (parent[5] is None or visible < parent[5]))
+                ):
+                    raise ValueError("Correction cannot precede its parent")
+            cursor = self._db.execute(
+                """INSERT INTO lab_versions (
+                       animal_id, episode_id, lineage_id, version_id, source_id, code,
+                       observed_at, source_issued_at, recorded_at, model_visible_at,
+                       reported_value, reported_unit, absence_reason, supersedes
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (*scope, version_id, source_id, code, observed, issued, recorded,
+                 visible, value, unit, absence_reason, supersedes),
+            )
         except sqlite3.IntegrityError:
             raise ValueError("Unknown episode, duplicate version or correction fork") from None
         return cursor.lastrowid
+
+    def stage_lab_extract(self, animal_id, episode_id, lineage_id, version_id, *,
+                          source_id, code, page, observed_at, reported_value, reported_unit,
+                          low=None, high=None, supersedes=None):
+        """Store an unconfirmed structured extract of a synthetic document."""
+        key = (_animal(animal_id), *map(_identifier, (episode_id, lineage_id, version_id)))
+        if type(page) is not int or not 1 <= page < 2**63:
+            raise ValueError("Invalid document page")
+        value, unit, low, high = map(_literal, (reported_value, reported_unit, low, high))
+        if value is None or unit is None:
+            raise ValueError("Extract requires a reported value and unit")
+        lower, upper = _decimal(low), _decimal(high)
+        if lower is not None and upper is not None and lower > upper:
+            raise ValueError("Reference range inverted")
+        self._insert(
+            """INSERT INTO lab_extracts (
+                   animal_id, episode_id, lineage_id, version_id, source_id, code,
+                   page, observed_at, reported_value, reported_unit, low, high, supersedes
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (*key, _identifier(source_id), _identifier(code), page,
+             None if observed_at is None else _timestamp(observed_at), value, unit, low, high,
+             None if supersedes is None else _identifier(supersedes)),
+        )
+
+    def confirm_lab_extract(self, animal_id, episode_id, lineage_id, version_id, *, confirmed_at):
+        """Atomically publish a draft as a visible lab version."""
+        key = (_animal(animal_id), *map(_identifier, (episode_id, lineage_id, version_id)))
+        confirmed_at = _timestamp(confirmed_at)
+        with self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            draft = self._db.execute(
+                """SELECT source_id, code, observed_at, reported_value, reported_unit,
+                          supersedes, confirmed_at, sequence FROM lab_extracts
+                   WHERE animal_id=? AND episode_id=? AND lineage_id=? AND version_id=?""", key,
+            ).fetchone()
+            if draft is None:
+                raise ValueError("Unknown synthetic extract")
+            source, code, observed, value, unit, parent, previous, sequence = draft
+            if previous is not None:
+                if previous != confirmed_at:
+                    raise ValueError("Extract already confirmed")
+                return sequence
+            sequence = self._append_lab(
+                *key, source, code, observed_at=observed, source_issued_at=None,
+                recorded_at=confirmed_at, model_visible_at=confirmed_at,
+                reported_value=value, reported_unit=unit, supersedes=parent,
+            )
+            self._db.execute(
+                "UPDATE lab_extracts SET confirmed_at=?, sequence=? WHERE sequence IS NULL "
+                "AND animal_id=? AND episode_id=? AND lineage_id=? AND version_id=?",
+                (confirmed_at, sequence, *key),
+            )
+            return sequence
+
+    def _reviewed_lab_export(self, row):
+        record = _lab_export(row)
+        review = self._db.execute(
+            "SELECT page, low, high, confirmed_at FROM lab_extracts WHERE sequence=?", (row[0],),
+        ).fetchone()
+        if review is None:
+            return record
+        page, low, high, confirmed = review
+        value, lower, upper = map(_decimal, (record["reported_value"], low, high))
+        flag = "range_unknown"
+        if all(number is not None for number in (value, lower, upper)):
+            flag = "below" if value < lower else "above" if value > upper else "within_reported_interval"
+        record["review"] = {"status": "confirmed", "page": page, "low": low,
+                            "high": high, "confirmed_at": confirmed}
+        record["flag"] = flag
+        return record
 
     def lab_as_of(self, animal_id, episode_id, cutoff_at, *, cutoff_sequence=None):
         """Project the newest visible fixture version per lineage, not the audit trail.
@@ -209,41 +315,80 @@ class SyntheticTimeline:
         backfilled with earlier visibility). For equal visibility times within
         that prefix, the higher sequence is newer. Unknown visibility is audit-only.
         """
+        scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence)
+        with self._db:
+            self._begin_episode_read(scope)
+            return self._visible_labs(scope, cutoff_at, cutoff_sequence)
+
+    def episode_handoff(self, animal_id, episode_id, cutoff_at, *, cutoff_sequence=None):
+        from .core import RULES, build_handoff
+
+        scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence)
+        with self._db:
+            self._begin_episode_read(scope)
+            observations = {
+                code: None if reported is None else bool(reported)
+                for code, reported in self._db.execute(
+                    """SELECT code, reported FROM observations
+                       WHERE animal_id=? AND episode_id=? AND recorded_at <= ?
+                       ORDER BY observed_at, recorded_at, id""",
+                    (*scope, cutoff_at),
+                )
+                if code in RULES
+            }
+            labs = self._visible_labs(scope, cutoff_at, cutoff_sequence)
+        return {
+            **build_handoff({"species": "dog", "observations": observations}),
+            "timeline": {"animal_id": animal_id, "episode_id": episode_id,
+                         "as_of": cutoff_at, "cutoff_sequence": cutoff_sequence},
+            "timeline_lab_versions": labs,
+        }
+
+    @staticmethod
+    def _projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence):
         scope = (_animal(animal_id), _identifier(episode_id))
         cutoff_at = _timestamp(cutoff_at)
         if cutoff_sequence is not None and (
             type(cutoff_sequence) is not int or not 0 <= cutoff_sequence < 2**63
         ):
             raise ValueError("Invalid fixture ledger sequence")
-        with self._db:
-            self._db.execute("BEGIN")
-            if self._db.execute(
-                "SELECT 1 FROM episodes WHERE animal_id=? AND id=?", scope,
-            ).fetchone() is None:
-                raise ValueError("Unknown synthetic episode")
-            rows = self._db.execute(
-                f"""SELECT {', '.join(_LAB_FIELDS)} FROM lab_versions
-                    WHERE animal_id=? AND episode_id=?
-                      AND model_visible_at <= ? AND (? IS NULL OR sequence <= ?)
-                    ORDER BY lineage_id, model_visible_at, sequence""",
-                (*scope, cutoff_at, cutoff_sequence, cutoff_sequence),
-            )
-            latest = {}
-            for row in rows:
-                latest[row[2]] = _lab_export(row)
-            return list(latest.values())
+        return scope, cutoff_at
+
+    def _begin_episode_read(self, scope):
+        self._db.execute("BEGIN")
+        if self._db.execute(
+            "SELECT 1 FROM episodes WHERE animal_id=? AND id=?", scope,
+        ).fetchone() is None:
+            raise ValueError("Unknown synthetic episode")
+
+
+    def _visible_labs(self, scope, cutoff_at, cutoff_sequence):
+        rows = self._db.execute(
+            f"""SELECT {', '.join(_LAB_FIELDS)} FROM lab_versions
+                WHERE animal_id=? AND episode_id=?
+                  AND model_visible_at <= ? AND (? IS NULL OR sequence <= ?)
+                ORDER BY lineage_id, model_visible_at, sequence""",
+            (*scope, cutoff_at, cutoff_sequence, cutoff_sequence),
+        )
+        latest = {}
+        for row in rows:
+            latest[row[2]] = self._reviewed_lab_export(row)
+        return list(latest.values())
 
     def export_lab_audit(self, animal_id):
         """Export every fixture version for one animal without changing v1 export."""
         animal_id = _animal(animal_id)
         with self._db:
             self._db.execute("BEGIN")
-            if self._db.execute("SELECT 1 FROM animals WHERE id=?", (animal_id,)).fetchone() is None:
-                raise ValueError("Unknown synthetic animal")
-            versions = [_lab_export(row) for row in self._db.execute(
-                f"SELECT {', '.join(_LAB_FIELDS)} FROM lab_versions WHERE animal_id=? ORDER BY sequence",
-                (animal_id,),
-            )]
+            return self._export_lab_audit(animal_id)
+
+    def _export_lab_audit(self, animal_id):
+        if self._db.execute("SELECT 1 FROM animals WHERE id=?", (animal_id,)).fetchone() is None:
+            raise ValueError("Unknown synthetic animal")
+        versions = [self._reviewed_lab_export(row) for row in self._db.execute(
+            f"SELECT {', '.join(_LAB_FIELDS)} FROM lab_versions WHERE animal_id=? ORDER BY sequence",
+            (animal_id,),
+        )]
         return {
             "schema_version": "joy.synthetic_lab_audit/1",
             "animal": {"id": animal_id, "species": "dog", "synthetic": True},
@@ -254,28 +399,41 @@ class SyntheticTimeline:
         animal_id = _animal(animal_id)
         with self._db:
             self._db.execute("BEGIN")
-            if self._db.execute("SELECT 1 FROM animals WHERE id = ?", (animal_id,)).fetchone() is None:
-                raise ValueError("Unknown synthetic animal")
-            episodes = {row[0]: [] for row in self._db.execute(
-                "SELECT id FROM episodes WHERE animal_id = ? ORDER BY id", (animal_id,),
-            )}
-            for ep, event, src, code, observed, recorded, reported in self._db.execute(
-                """SELECT episode_id, id, source_id, code, observed_at, recorded_at, reported
-                   FROM observations WHERE animal_id = ?
-                   ORDER BY episode_id, observed_at, recorded_at, id""", (animal_id,),
-            ):
-                episodes[ep].append({
-                    "id": event, "kind": "observation", "code": code,
-                    "source": {"kind": "synthetic", "id": src},
-                    "observed_at": observed, "recorded_at": recorded,
-                    "reported": None if reported is None else bool(reported),
-                    "verification": "synthetic_unverified",
-                })
+            return self._export_animal(animal_id)
+
+    def _export_animal(self, animal_id):
+        if self._db.execute("SELECT 1 FROM animals WHERE id = ?", (animal_id,)).fetchone() is None:
+            raise ValueError("Unknown synthetic animal")
+        episodes = {row[0]: [] for row in self._db.execute(
+            "SELECT id FROM episodes WHERE animal_id = ? ORDER BY id", (animal_id,),
+        )}
+        for ep, event, src, code, observed, recorded, reported in self._db.execute(
+            """SELECT episode_id, id, source_id, code, observed_at, recorded_at, reported
+               FROM observations WHERE animal_id = ?
+               ORDER BY episode_id, observed_at, recorded_at, id""", (animal_id,),
+        ):
+            episodes[ep].append({
+                "id": event, "kind": "observation", "code": code,
+                "source": {"kind": "synthetic", "id": src},
+                "observed_at": observed, "recorded_at": recorded,
+                "reported": None if reported is None else bool(reported),
+                "verification": "synthetic_unverified",
+            })
         return {
             "schema_version": "joy.synthetic_timeline/1",
             "animal": {"id": animal_id, "species": "dog", "synthetic": True},
             "episodes": [{"id": ep, "observations": rows} for ep, rows in episodes.items()],
         }
+
+    def export_animal_bundle(self, animal_id):
+        animal_id = _animal(animal_id)
+        with self._db:
+            self._db.execute("BEGIN")
+            return {
+                "schema_version": "joy.synthetic_animal_export/1",
+                "timeline": self._export_animal(animal_id),
+                "lab_audit": self._export_lab_audit(animal_id),
+            }
 
     def delete_animal(self, animal_id):
         with self._db:

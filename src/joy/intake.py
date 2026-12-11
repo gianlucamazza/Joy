@@ -1,5 +1,8 @@
 """Validate a local evidence-import envelope without granting trust."""
 import argparse
+from contextlib import closing
+from hashlib import sha256
+import sqlite3
 import json
 from pathlib import Path
 import re
@@ -84,13 +87,39 @@ def validate_intake(payload):
     }
 
 
+def quarantine_batch(path, payload):
+    """Persist a synthetic envelope in the local quarantine store."""
+    summary = validate_intake(payload)
+    if payload["origin"] != "synthetic":
+        raise ValueError("Only synthetic batches may be stored")
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    digest = sha256(body.encode("ascii")).hexdigest()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("""CREATE TABLE IF NOT EXISTS quarantined_batches (
+                       id TEXT PRIMARY KEY NOT NULL, origin TEXT NOT NULL,
+                       digest TEXT NOT NULL, payload TEXT NOT NULL)""")
+        existing = db.execute(
+            "SELECT digest FROM quarantined_batches WHERE id=?", (payload["batch_id"],)
+        ).fetchone()
+        if existing is None:
+            db.execute("INSERT INTO quarantined_batches VALUES (?, ?, ?, ?)",
+                       (payload["batch_id"], payload["origin"], digest, body))
+        elif existing[0] != digest:
+            raise ValueError("Conflicting quarantine batch identifier")
+    return summary
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Validate a local JOY evidence envelope")
     parser.add_argument("batch", type=Path)
+    parser.add_argument("--quarantine-db", type=Path, help="Local synthetic quarantine store")
     args = parser.parse_args(argv)
     try:
-        summary = validate_intake(load_json(args.batch))
-    except (ValueError, OSError, UnicodeError, RecursionError):
+        payload = load_json(args.batch)
+        summary = (validate_intake(payload) if args.quarantine_db is None
+                   else quarantine_batch(args.quarantine_db, payload))
+    except (ValueError, OSError, UnicodeError, RecursionError, sqlite3.Error):
         print(json.dumps({"error": "Evidence envelope rejected; no import performed."}),
               file=sys.stderr)
         return 2

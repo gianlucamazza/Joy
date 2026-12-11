@@ -2,11 +2,18 @@
 
 ## Engineering pre-alpha
 
-- [ ] Exact PR-head test matrix green and review delivery scope.
+- [ ] Exact release-candidate test matrix green and review delivery scope.
 - [ ] Run synthetic CLI handoff from a clean checkout and record exact revision.
 - [ ] Inspect changed files and history for private artifacts or third-party assets.
 - [ ] Record known limitations, source and policy versions, and rollback path.
 - [ ] Verify authorized tag and artifact settings separately; no automated package publishing.
+
+## v0.1.0a1 research pre-release
+
+- Distribution is via GitHub source archives.
+- Runtime policy is `illustrative-0.1`. The intake schema is `joy.intake/1` and the synthetic timeline database schema is v3.
+- Before a writable upgrade from timeline v1 or v2, retain a copy of the synthetic database. To roll back, restore that copy and use the prior repository revision.
+- The release includes the local synthetic workflow. Corpus approval, assisted reasoning and independent clinical validation remain roadmap work.
 
 ## Clinical or hosted release (blocked)
 

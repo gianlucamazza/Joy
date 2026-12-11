@@ -50,3 +50,38 @@ original, next-day correction, and independent conflicting report.
 unchanged Boolean observation export. A v1 synthetic database is upgraded
 on open; the migration and scoped logical deletion are covered by tests. These
 fixtures and interfaces are not an authorization or interoperability boundary.
+
+## Episode handoff
+
+For an existing v3 fixture database:
+
+```sh
+joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a --as-of 2026-01-01T11:00:00Z
+```
+
+The command opens the database read-only and evaluates the latest recorded
+observation for each supported Boolean rule. It includes visible lab versions
+as reported. The optional `--cutoff-sequence` applies to lab versions. Save
+the JSON output to preserve a snapshot of the entire handoff.
+
+## Manual review of structured extracts
+
+Open the fixture store with its default writable mode to upgrade a v1 or v2
+database to v3. Use `stage_lab_extract` to enter a structured draft from a
+synthetic document, including its source ID, page, and literal result and unit.
+Use `confirm_lab_extract` with an explicit UTC confirmation timestamp to
+publish the version. An optional `supersedes` links corrections to the prior
+version. Drafts are excluded from projections. The audit export includes the
+page, literal interval and confirmation date of published extracts. Numeric
+flags require a confirmed value and both interval bounds in decimal notation.
+
+## Export and deletion
+
+```sh
+joy timeline export --db demo.sqlite --animal synthetic-a
+joy timeline delete --db demo.sqlite --animal synthetic-a --confirm
+```
+
+Export emits one JSON snapshot containing the timeline and published lab audit.
+Deletion requires an existing v3 database and explicit confirmation. It
+cascades to that animal's observations, published results and drafts.

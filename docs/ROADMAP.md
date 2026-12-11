@@ -15,7 +15,13 @@ clinical acceptance. This roadmap supersedes the earlier four-phase numbering.
 | M6 — Independent Clinical Validation | M2–M5, external approvals | Preregistered retrospective evaluation, then approved silent prospective evaluation; blinded adjudication, group splits and uncertainty reporting. |
 | M7 — Public Research Release | engineering gates; M6 for clinical claims | Reviewed scope and artifact provenance; signed go/no-go for any owner-facing clinical deployment. Only approved or clearly synthetic materials released. |
 
-Current focus: keep M1/M2 candidate evidence separate from approved retrieval
-while advancing the M3 synthetic timeline. Original records, the founding
-transcript and external datasets remain private. No publication date or
-clinical-performance claim is implied. See [release readiness](RELEASE.md).
+## Delivery status
+
+- **M0** — Local CLI, automated CI and research release documentation are in place.
+- **M1** — The versioned intake validator and persistent synthetic quarantine are available. Reviewed corpus snapshots and retrieval are pending.
+- **M2** — The Addison bibliography and evidence design are available. Rights clearance and veterinary approval of the exact claim revisions are pending.
+- **M3** — The local synthetic workflow includes episodes, versioned laboratory results, manual confirmation through the Python API, historical handoff, animal export and scoped deletion.
+- **M4–M5** — Deterministic follow-up questions, the optional provider and the bilingual interface are pending.
+- **M6–M7** — The research pre-release ships local synthetic workflows. Independent validation and the decision about an owner-facing pilot remain separate milestones.
+
+Next engineering priorities are reviewed corpus snapshots and deterministic follow-up questions. Source rights and clinical review can proceed alongside them. Original records, the founding transcript and external datasets remain private. See [release readiness](RELEASE.md).

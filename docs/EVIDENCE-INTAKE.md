@@ -46,3 +46,11 @@ Future laboratory mappings may use [UCUM](https://ucum.org/license) and
 [LOINC](https://loinc.org/kb/license) only after verifying specimen, method,
 timing, original value/unit and applicable licenses. Neither coding system
 supplies a universal reference interval.
+
+## Local synthetic quarantine
+
+Add `--quarantine-db quarantine.sqlite` to persist a validated synthetic
+envelope. A repeated batch with identical canonical JSON is idempotent.
+Reusing a batch ID for changed content is rejected. The database is local
+plaintext and only accepts synthetic fixtures. Validation without the
+option still reports counts without writing a database.

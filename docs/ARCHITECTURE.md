@@ -14,7 +14,9 @@ flowchart TD
  G --> H
 ```
 
-Only structured parsing, lab flags and illustrative reminders are implemented.
+The local implementation includes structured handoff, illustrative reminders,
+synthetic quarantine and a versioned SQLite timeline. Model integration and
+curated retrieval are roadmap components.
 
 - ADR-001: Deterministic shell, untrusted model. A model cannot mutate facts, approve triage, prescribe or suppress warnings. Failure falls back to local handoff.
 - ADR-002: Evidence-first. Append corrections with provenance, time, verification and supersedes. Privacy deletion removes data and derived projections; no immutable personal data storage.

@@ -11,6 +11,7 @@ JOY is an open-source, model-agnostic research project for organizing longitudin
 - Python 3.11+ standard-library-only command-line handoff.
 - Structured dog observations; preservation of missing information, source, units and reference intervals.
 - Illustrative conservative safety reminders, independent of any model.
+- Local synthetic timeline with episode handoff, reviewed lab extracts, animal export and scoped deletion.
 - Synthetic example and automated tests. Local UTF-8 JSON input is limited to 1 MiB; ambiguous or non-finite input is rejected without echoing it.
 
 ```sh
@@ -24,6 +25,13 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 Without installation: `PYTHONPATH=src python -m joy examples/synthetic_urgent.json`.
 
 No network access or telemetry in the CLI. No LLM, OCR, diagnosis ranking, real-case store or web application yet. Use synthetic data only. Do not post clinical records in public issues.
+
+## Release scope
+
+The GitHub pre-release contains the local research CLI and synthetic fixtures.
+Use the [timeline guide](docs/SYNTHETIC-TIMELINE.md) for historical handoff,
+export and deletion. The [roadmap](docs/ROADMAP.md) tracks corpus review,
+assisted workflows and independent validation.
 
 ## Research and governance
 

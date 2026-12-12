@@ -15,7 +15,7 @@ COPY = {
     "en": {
         "title": "Synthetic timeline", "skip": "Skip to timeline",
         "note": "Fictional records for research. Use only the included example.",
-        "animal": "Animal", "episodes": "Episodes", "download": "Download synthetic JSON",
+        "animal": "Animal", "episodes": "Episodes", "download": "Download full audit (JSON)",
         "observations": "Observations", "labs": "Lab versions", "source": "Source",
         "observed": "Observed (UTC)", "recorded": "Recorded (UTC)",
         "visibility": "First visibility (UTC)", "reported": "Reported state",
@@ -27,13 +27,15 @@ COPY = {
         "snapshots": "Frozen snapshots", "snapshot_nav": "Choose a capture",
         "snapshot_note": "Both captures show Episode A. The second includes a lab correction and an observation entered after the first capture.",
         "first-capture": "First capture", "second-capture": "Second capture",
+        "first-capture-download": "Download first capture (JSON)",
+        "second-capture-download": "Download second capture (JSON)",
         "cutoff": "Cutoff (UTC)", "alerts": "Illustrative alerts", "no_alerts": "No alerts in this snapshot",
         "collapse": "Reported collapse",
     },
     "it": {
         "title": "Cronologia sintetica", "skip": "Vai alla cronologia",
         "note": "Dati inventati per la ricerca. Usa solo l’esempio incluso.",
-        "animal": "Animale", "episodes": "Episodi", "download": "Scarica il JSON sintetico",
+        "animal": "Animale", "episodes": "Episodi", "download": "Scarica l’audit completo (JSON)",
         "observations": "Osservazioni", "labs": "Versioni dei referti", "source": "Fonte",
         "observed": "Osservato (UTC)", "recorded": "Registrato (UTC)",
         "visibility": "Prima visibilità (UTC)", "reported": "Stato riportato",
@@ -45,6 +47,8 @@ COPY = {
         "snapshots": "Snapshot congelati", "snapshot_nav": "Scegli una cattura",
         "snapshot_note": "Entrambe le catture mostrano l’Episodio A. La seconda include un referto corretto e un’osservazione inserita dopo la prima cattura.",
         "first-capture": "Prima cattura", "second-capture": "Seconda cattura",
+        "first-capture-download": "Scarica la prima cattura (JSON)",
+        "second-capture-download": "Scarica la seconda cattura (JSON)",
         "cutoff": "Cutoff (UTC)", "alerts": "Avvisi dimostrativi", "no_alerts": "Nessun avviso in questo snapshot",
         "collapse": "Collasso riferito",
     },
@@ -155,6 +159,7 @@ def snapshot_html(key, report, labels):
     </div>
     <div><h4>{labels["labs"]}</h4><ul class="cards">{versions}</ul></div>
   </div>
+  <p><a class="download" href="{key}.json" download>{labels[key + "-download"]}</a></p>
 </section>"""
 
 
@@ -223,6 +228,10 @@ def main():
     for language, page in (("en", "index.html"), ("it", "it.html")):
         (output / page).write_text(render(bundle, snapshots, language), encoding="utf-8")
     (output / "timeline.json").write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
+    for key, report in zip(SNAPSHOTS, snapshots):
+        (output / f"{key}.json").write_text(
+            json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8",
+        )
     shutil.copyfile(Path(__file__).with_name("timeline.css"), output / "timeline.css")
 
 

@@ -54,3 +54,16 @@ envelope. A repeated batch with identical canonical JSON is idempotent.
 Reusing a batch ID for changed content is rejected. The database is local
 plaintext and only accepts synthetic fixtures. Validation without the
 option still reports counts without writing a database.
+
+## Structural contract in CI
+
+[`joy.intake/1`](../schemas/joy.intake.v1.json) describes the intake envelope
+using JSON Schema Draft 2020-12. CI checks the shipped synthetic fixture and
+negative examples with both a development-only JSON Schema validator and
+the runtime validator. Run locally with `jsonschema==4.26.0` installed and
+`PYTHONPATH=src python scripts/check_intake_schema.py`.
+
+JSON Schema is not a promotion or persistence gate. Runtime validation
+remains authoritative for cross-record references, unique IDs, strict JSON
+parsing and the separate synthetic-only quarantine restriction. The schema
+workflow does not access or distribute the research corpus.

@@ -20,6 +20,13 @@ class TimelineConflictTest(unittest.TestCase):
         db.add_observation(*self.scope, event, source, "collapse", t, t, value)
 
     def test_conflict_retains_both_sources_and_no_winner_under_id_or_order_swaps(self):
+        positive = self.new_timeline()
+        self.add(positive, "only", "source-yes", True)
+        positive_step = positive.episode_handoff(*self.scope, self.first)["next_step"]
+        negative = self.new_timeline()
+        self.add(negative, "only", "source-no", False)
+        negative_step = negative.episode_handoff(*self.scope, self.first)["next_step"]
+        self.assertNotEqual(positive_step, negative_step)
         for swap_ids, swap_order in product((False, True), repeat=2):
             with self.subTest(swap_ids=swap_ids, swap_order=swap_order):
                 db = self.new_timeline()
@@ -35,6 +42,7 @@ class TimelineConflictTest(unittest.TestCase):
                 self.assertEqual({x["id"] for x in conflict}, {"a", "z"})
                 self.assertTrue(all(x["observed_at"] == self.first for x in conflict))
                 self.assertEqual([x["rule"] for x in output["alerts"]], ["collapse"])
+                self.assertEqual(output["next_step"], positive_step)
 
     def test_update_only_replaces_own_projection_and_frozen_handoff_is_unchanged(self):
         db = self.new_timeline()

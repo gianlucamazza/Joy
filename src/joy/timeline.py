@@ -473,9 +473,9 @@ class SyntheticTimeline:
         if conflicts:
             # Keep the existing illustrative alerts triggered by a positive report
             # without representing an unresolved observation as an established value.
-            positive_reports = {code: True for code in conflicts}
-            conflict_alerts = build_handoff({"species": "dog", "observations": positive_reports})
-            result["alerts"].extend(conflict_alerts["alerts"])
+            alert_inputs = {**observations, **{code: True for code in conflicts}}
+            policy = build_handoff({"species": "dog", "observations": alert_inputs})
+            result.update(alerts=policy["alerts"], next_step=policy["next_step"])
         labs = self._visible_labs(scope, cutoff_at, cutoff_sequence)
         return {
             **result,

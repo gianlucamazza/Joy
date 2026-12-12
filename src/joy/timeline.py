@@ -11,7 +11,7 @@ from uuid import uuid4
 
 _APP_ID = 0x4A4F5901
 _VERSION = 5
-_PROJECTION_VERSION = "joy.synthetic_episode_handoff/1"
+_PROJECTION_VERSION = "joy.synthetic_episode_handoff/2"
 _ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 
@@ -440,20 +440,46 @@ class SyntheticTimeline:
     def _project_handoff(self, scope, cutoff_at, cutoff_sequence, observation_sequence):
         from .core import RULES, build_handoff
 
-        observations = {
-            code: None if reported is None else bool(reported)
-            for code, reported in self._db.execute(
-                """SELECT code, reported FROM observations
-                   WHERE animal_id=? AND episode_id=? AND recorded_at <= ?
-                     AND (? IS NULL OR sequence <= ?)
-                   ORDER BY observed_at, recorded_at, id""",
-                (*scope, cutoff_at, observation_sequence, observation_sequence),
-            )
-            if code in RULES
-        }
+        by_code = {}
+        latest = {}
+        for code, source, event, observed, recorded, reported in self._db.execute(
+            """SELECT code, source_id, id, observed_at, recorded_at, reported
+               FROM observations
+               WHERE animal_id=? AND episode_id=? AND recorded_at <= ?
+                 AND (? IS NULL OR sequence <= ?)
+               ORDER BY code, source_id, observed_at DESC, recorded_at DESC, id""",
+            (*scope, cutoff_at, observation_sequence, observation_sequence),
+        ):
+            if code not in RULES:
+                continue
+            tick = (observed, recorded)
+            if latest.setdefault((code, source), tick) != tick:
+                continue
+            by_code.setdefault(code, []).append({
+                "id": event, "source_id": source, "observed_at": observed,
+                "recorded_at": recorded, "reported": None if reported is None else bool(reported),
+            })
+
+        observations, conflicts = {}, {}
+        for code, reports in by_code.items():
+            stated = {r["reported"] for r in reports if r["reported"] is not None}
+            if len(stated) > 1:
+                conflicts[code] = reports
+                observations[code] = None
+            else:
+                observations[code] = next(iter(stated), None)
+
+        result = build_handoff({"species": "dog", "observations": observations})
+        if conflicts:
+            # Keep the existing illustrative alerts triggered by a positive report
+            # without representing an unresolved observation as an established value.
+            positive_reports = {code: True for code in conflicts}
+            conflict_alerts = build_handoff({"species": "dog", "observations": positive_reports})
+            result["alerts"].extend(conflict_alerts["alerts"])
         labs = self._visible_labs(scope, cutoff_at, cutoff_sequence)
         return {
-            **build_handoff({"species": "dog", "observations": observations}),
+            **result,
+            "observation_conflicts": conflicts,
             "timeline": {"animal_id": scope[0], "episode_id": scope[1], "as_of": cutoff_at,
                          "cutoff_sequence": cutoff_sequence},
             "timeline_lab_versions": labs,

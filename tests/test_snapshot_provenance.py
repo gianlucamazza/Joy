@@ -29,7 +29,7 @@ class SnapshotProvenanceTest(unittest.TestCase):
                 self.assertEqual(db.episode_handoff(*self.scope, snapshot_id=sid), frozen)
         provenance = frozen["timeline"]["provenance"]
         self.assertEqual(provenance["policy_version"], frozen["policy_version"])
-        self.assertEqual(provenance["projection_version"], "joy.synthetic_episode_handoff/1")
+        self.assertEqual(provenance["projection_version"], "joy.synthetic_episode_handoff/2")
         self.assertIsNone(provenance["knowledge_revision"])
         for digest in provenance["source_sha256"].values():
             self.assertRegex(digest, r"^[a-f0-9]{64}$")

@@ -60,7 +60,14 @@ joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a -
 ```
 
 The command opens the database read-only and evaluates the latest recorded
-observation for each supported Boolean rule. It includes visible lab versions
+observations per source for each supported Boolean rule. The latest eligible
+observation and recording times within each source select its representative
+reports; an exact timestamp tie retains both. Opposing reported values are
+returned in `observation_conflicts` with source and event IDs and both times.
+The reported value stays unknown; the demo retains existing illustrative
+alerts for positive reports without deciding which source is correct. A missing
+value alone is not an opposing report. This is a synthetic projection, not a
+clinical conflict resolution policy. It includes visible lab versions
 as reported. The optional `--cutoff-sequence` applies only to lab versions.
 An observation appended later with an eligible recording time can change
 the Boolean handoff when using `--as-of`, even with that option.
@@ -81,8 +88,9 @@ In Python the equivalents are
 `episode_handoff(animal_id, episode_id, snapshot_id=...)`.
 
 Observations must have been appended by capture and have a recording time at
-or before the cutoff. Within those observations, the latest is selected by
-observation time, recording time and event ID, in that order. Lab versions
+or before the cutoff. Projection v2 preserves conflicting eligible reports
+rather than breaking ties by event ID. Older frozen projections are replayed
+as stored. Lab versions
 must have been appended by capture and have explicit visibility at or before
 the cutoff. Equal lab visibility times are ordered by sequence within each
 lineage. A new snapshot can include an eligible backfill. Capture freezes the

@@ -67,3 +67,8 @@ JSON Schema is not a promotion or persistence gate. Runtime validation
 remains authoritative for cross-record references, unique IDs, strict JSON
 parsing and the separate synthetic-only quarantine restriction. The schema
 workflow does not access or distribute the research corpus.
+
+The text pattern defines blank characters explicitly to match Python's
+`str.strip()` in ECMAScript Unicode mode. CI also runs the shared edge cases
+through Node (`node scripts/check_intake_text_regex.mjs`); the Node check covers
+only the text patterns, not the entire envelope schema.

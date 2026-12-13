@@ -44,6 +44,19 @@ class IntakeSchemaContract(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_intake(candidate)
 
+    def test_text_portability_cases_match_runtime(self):
+        cases = load_json(Path(__file__).with_name("intake_text_cases.json"))
+        for label, citation, accepted in cases:
+            with self.subTest(case=label):
+                candidate = deepcopy(self.fixture)
+                candidate["sources"][0]["citation"] = citation
+                self.assertEqual(self.validator.is_valid(candidate), accepted)
+                if accepted:
+                    self.assertFalse(validate_intake(candidate)["eligible_for_retrieval"])
+                else:
+                    with self.assertRaises(ValueError):
+                        validate_intake(candidate)
+
     def test_semantic_reference_integrity_still_requires_runtime(self):
         candidate = deepcopy(self.fixture)
         candidate["claims"][0]["evidence"][0]["source_id"] = "missing-source"

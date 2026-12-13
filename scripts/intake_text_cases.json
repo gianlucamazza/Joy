@@ -1,0 +1,12 @@
+[
+  ["empty", "", false],
+  ["ASCII whitespaces", " \t\n", false],
+  ["Python group separator", "\u001c", false],
+  ["Python next line", "\u0085", false],
+  ["mixed whitespace", "\u001f\u00a0\u2003\u2028\u3000", false],
+  ["BOM is nonblank in Python", "\ufeff", true],
+  ["citation with surrounding whitespace", "\u0085Example\u2003", true],
+  ["supplementary character", "\ud83d\udc15", true],
+  ["lone high surrogate plus text", "\ud800Example", false],
+  ["lone low surrogate", "\udc00", false]
+]

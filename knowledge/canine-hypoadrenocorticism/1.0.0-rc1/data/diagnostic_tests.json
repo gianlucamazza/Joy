@@ -1,0 +1,403 @@
+{
+  "dataset": {
+    "dataset_id": "joy-canine-hypoadrenocorticism-kb",
+    "version": "1.0.0-rc1",
+    "verification_date": "2026-12-11",
+    "species": "Canis lupus familiaris",
+    "veterinary_review_status": "pending_veterinary_review",
+    "license": "Apache-2.0 (original curation); cited sources retain their own terms"
+  },
+  "tests": [
+    {
+      "id": "TEST-ACTHST",
+      "name": "ACTH stimulation test",
+      "role": "reference standard for cortisol deficiency",
+      "protocol_notes": "Basal sample, cosyntropin 5 mcg/kg IV/IM (max 250 mcg) or 1 mcg/kg IV, sample at 1 h (1 and 2 h for compounded depot).",
+      "thresholds": [
+        {
+          "criterion": "post-ACTH cortisol < 2 mcg/dL or below laboratory diagnostic cut-off",
+          "source_id": "SRC-AAHA2023"
+        }
+      ],
+      "performance": [
+        {
+          "metric": "false-positive flat-line rate",
+          "value": "11/982 (1.2%)",
+          "source_id": "SRC-DASILVA2026"
+        },
+        {
+          "metric": "false positives after prior glucocorticoid",
+          "value": "2/11",
+          "source_id": "SRC-TARDO2024"
+        }
+      ],
+      "confounders": [
+        "prior glucocorticoids (prednisone cross-reacts)",
+        "dexamethasone does not interfere per reference text",
+        "compounded ACTH absorption"
+      ],
+      "limitations": [
+        "Confirms glucocorticoid deficiency only",
+        "does not distinguish primary vs secondary",
+        "equivocal values between 2 mcg/dL and the reference interval need follow-up"
+      ],
+      "source_refs": [
+        "SRC-AAHA2023",
+        "SRC-MSDVET2024",
+        "SRC-BOTSFORD2018",
+        "SRC-WAKAYAMA2017"
+      ]
+    },
+    {
+      "id": "TEST-BASAL-CORTISOL",
+      "name": "Basal (resting) serum cortisol",
+      "role": "screening / rule-out",
+      "thresholds": [
+        {
+          "criterion": "> 2 mcg/dL (55 nmol/L) makes HA very unlikely if no cross-reacting glucocorticoid",
+          "source_id": "SRC-AAHA2023"
+        }
+      ],
+      "performance": [
+        {
+          "cutoff": "<= 2 mcg/dL",
+          "sensitivity": "100%",
+          "specificity": "78.2%",
+          "n_HA": 13,
+          "source_id": "SRC-LENNON2007"
+        },
+        {
+          "cutoff": "<= 1 mcg/dL",
+          "sensitivity": "100%",
+          "specificity": "98.2%",
+          "n_HA": 13,
+          "source_id": "SRC-LENNON2007"
+        },
+        {
+          "cutoff": "<= 2 mcg/dL",
+          "sensitivity": "100%",
+          "specificity": "63.3%",
+          "n_HA": 14,
+          "source_id": "SRC-BOVENS2014"
+        },
+        {
+          "cutoff": "<= 1 mcg/dL",
+          "sensitivity": "85.7%",
+          "specificity": "91.8%",
+          "n_HA": 14,
+          "source_id": "SRC-BOVENS2014"
+        },
+        {
+          "cutoff": "<= 2 mcg/dL",
+          "sensitivity": "99.4%",
+          "specificity": null,
+          "n_HA": 163,
+          "source_id": "SRC-GOLD2016"
+        },
+        {
+          "cutoff": "0.8 mcg/dL",
+          "sensitivity": "96.9%",
+          "specificity": "95.7%",
+          "n_HA": 163,
+          "source_id": "SRC-GOLD2016"
+        },
+        {
+          "cutoff": "<= 0.19 mcg/dL",
+          "sensitivity": null,
+          "specificity": "99.1%",
+          "n_HA": 163,
+          "source_id": "SRC-GOLD2016"
+        },
+        {
+          "cutoff": "<= 2.0 mcg/dL",
+          "sensitivity": "98.2% (95% CI 90.3-100)",
+          "specificity": "65.8% (95% CI 62.7-68.9)",
+          "n_HA": 55,
+          "source_id": "SRC-DASILVA2026"
+        }
+      ],
+      "confounders": [
+        "exogenous glucocorticoids",
+        "assay variation",
+        "non-adrenal illness lowers specificity"
+      ],
+      "limitations": [
+        "Low value never diagnostic",
+        "chronic GI disease dogs frequently < 2 mcg/dL without HA"
+      ],
+      "source_refs": [
+        "SRC-LENNON2007",
+        "SRC-BOVENS2014",
+        "SRC-GOLD2016",
+        "SRC-DASILVA2026",
+        "SRC-GALLEGO2022",
+        "SRC-HAUCK2020",
+        "SRC-AAHA2023"
+      ]
+    },
+    {
+      "id": "TEST-NAK",
+      "name": "Sodium:potassium ratio",
+      "role": "suggestive screening finding",
+      "thresholds": [
+        {
+          "criterion": "< 27 suggestive",
+          "source_id": "SRC-AAHA2023"
+        }
+      ],
+      "performance": [
+        {
+          "cutoff": "28",
+          "sensitivity": "93%",
+          "specificity": "96%",
+          "source_id": "SRC-ADLER2007"
+        },
+        {
+          "cutoff": "27",
+          "sensitivity": "89%",
+          "specificity": "97%",
+          "source_id": "SRC-ADLER2007"
+        },
+        {
+          "cutoff": "24",
+          "sensitivity": "79%",
+          "specificity": "100%",
+          "source_id": "SRC-ADLER2007"
+        }
+      ],
+      "confounders": [
+        "whipworms, GI disease, renal failure, third spacing, pregnancy, artefact"
+      ],
+      "limitations": [
+        "Normal in ~1 in 4 HA dogs",
+        "Adler sensitivity applies only to electrolyte-abnormal HA",
+        "Na:K < 14 also reported without HA"
+      ],
+      "source_refs": [
+        "SRC-ADLER2007",
+        "SRC-AAHA2023",
+        "SRC-RUCKSTUHL2002",
+        "SRC-DIBARTOLA1985"
+      ]
+    },
+    {
+      "id": "TEST-CBC-LEUKOGRAM",
+      "name": "CBC: lymphocyte count / absence of stress leukogram",
+      "role": "supportive screening",
+      "thresholds": [],
+      "performance": [
+        {
+          "metric": "combined Na:K + lymphocyte model superior to either alone (ROC)",
+          "source_id": "SRC-SETH2011"
+        }
+      ],
+      "confounders": [
+        "concurrent disease",
+        "prior glucocorticoids"
+      ],
+      "limitations": [
+        "Case-control data; no universal cut-off adopted here"
+      ],
+      "source_refs": [
+        "SRC-SETH2011",
+        "SRC-THOMPSON2007",
+        "SRC-MSDVET2024"
+      ]
+    },
+    {
+      "id": "TEST-EACTH-CAR",
+      "name": "Endogenous ACTH and cortisol-to-ACTH ratio",
+      "role": "primary vs secondary differentiation; EEH support",
+      "thresholds": [
+        {
+          "criterion": "healthy CAR range 1.1-26.1 (one laboratory/study)",
+          "source_id": "SRC-JAVADI2006"
+        }
+      ],
+      "performance": [
+        {
+          "metric": "no overlap of CAR between 60 healthy and 22 primary HA dogs",
+          "source_id": "SRC-JAVADI2006"
+        },
+        {
+          "metric": "eACTH median 396 pg/mL in EEH vs 13.5 in chronic GI dogs",
+          "source_id": "SRC-TARDO2024"
+        }
+      ],
+      "confounders": [
+        "pre-analytical handling of ACTH samples",
+        "prior glucocorticoids suppress ACTH"
+      ],
+      "limitations": [
+        "Not yet routine per AAHA",
+        "method-specific ranges"
+      ],
+      "source_refs": [
+        "SRC-JAVADI2006",
+        "SRC-TARDO2024",
+        "SRC-PETERSON1996",
+        "SRC-AAHA2023"
+      ]
+    },
+    {
+      "id": "TEST-ARR-PRA",
+      "name": "Aldosterone, plasma renin activity, aldosterone-to-renin ratio",
+      "role": "mineralocorticoid status; DOCP monitoring",
+      "thresholds": [
+        {
+          "criterion": "healthy ARR range 0.1-1.5 (one study)",
+          "source_id": "SRC-JAVADI2006"
+        }
+      ],
+      "performance": [
+        {
+          "metric": "PRA median 27 ng/mL/h untreated HA vs 0.8-1.0 controls/mimics; normalised on DOCP",
+          "source_id": "SRC-BAUMSTARK2014"
+        }
+      ],
+      "confounders": [
+        "fludrocortisone suppresses renin less",
+        "electrolyte disturbances raise aldosterone in pseudo-HA"
+      ],
+      "limitations": [
+        "Limited availability",
+        "small studies"
+      ],
+      "source_refs": [
+        "SRC-JAVADI2006",
+        "SRC-BAUMSTARK2014",
+        "SRC-GRAVES1994",
+        "SRC-AAHA2023"
+      ]
+    },
+    {
+      "id": "TEST-UCCR",
+      "name": "Urinary cortisol:creatinine ratio",
+      "role": "investigational screening",
+      "thresholds": [
+        {
+          "criterion": "< 1.4 x10^-6",
+          "source_id": "SRC-DELBALDO2022"
+        }
+      ],
+      "performance": [
+        {
+          "sensitivity": "100%",
+          "specificity": "97.3%",
+          "n_HA": 10,
+          "source_id": "SRC-DELBALDO2022"
+        }
+      ],
+      "confounders": [],
+      "limitations": [
+        "10 HA dogs only",
+        "not routine"
+      ],
+      "source_refs": [
+        "SRC-DELBALDO2022",
+        "SRC-AAHA2023"
+      ]
+    },
+    {
+      "id": "TEST-ADRENAL-US",
+      "name": "Abdominal ultrasound of adrenal glands",
+      "role": "supportive imaging",
+      "thresholds": [
+        {
+          "criterion": "left adrenal thickness < 3.2 mm strongly suggestive",
+          "source_id": "SRC-WENGER2010"
+        }
+      ],
+      "performance": [],
+      "confounders": [
+        "operator dependence",
+        "body size"
+      ],
+      "limitations": [
+        "Single 30-case study for threshold"
+      ],
+      "source_refs": [
+        "SRC-WENGER2010",
+        "SRC-PASCA2025",
+        "SRC-HATOYA2023"
+      ]
+    },
+    {
+      "id": "TEST-ECG",
+      "name": "Electrocardiogram",
+      "role": "detect hyperkalaemia-related arrhythmia",
+      "thresholds": [],
+      "performance": [],
+      "confounders": [],
+      "limitations": [
+        "Case-report-level evidence in this release; no sensitivity data verified"
+      ],
+      "source_refs": [
+        "SRC-MCGRATH2022",
+        "SRC-PASCA2025",
+        "SRC-MSDVET2024"
+      ]
+    },
+    {
+      "id": "TEST-THORACIC-RAD",
+      "name": "Thoracic radiographs",
+      "role": "hypovolaemia signs",
+      "thresholds": [],
+      "performance": [
+        {
+          "metric": ">=1 abnormality",
+          "value": "81.8% of 22",
+          "source_id": "SRC-MELIAN1999"
+        }
+      ],
+      "confounders": [
+        "hydration status"
+      ],
+      "limitations": [
+        "Nonspecific"
+      ],
+      "source_refs": [
+        "SRC-MELIAN1999"
+      ]
+    },
+    {
+      "id": "TEST-ML-ROUTINE-LABS",
+      "name": "Machine-learning models on routine CBC/chemistry",
+      "role": "research screening aid (relevant to JOY design)",
+      "thresholds": [],
+      "performance": [
+        {
+          "sensitivity": "96.3%",
+          "specificity": "97.2%",
+          "AUC": 0.994,
+          "setting": "internal test set",
+          "source_id": "SRC-REAGAN2020"
+        },
+        {
+          "metric": "positive likelihood ratio 145-254 in prospective screening",
+          "source_id": "SRC-REAGAN2022"
+        },
+        {
+          "AUC": 0.942,
+          "sensitivity": "94.1%",
+          "specificity": "93.9%",
+          "setting": "external validation at 10% threshold",
+          "source_id": "SRC-MARTINEAU2026"
+        }
+      ],
+      "confounders": [
+        "spectrum bias",
+        "prior treatment"
+      ],
+      "limitations": [
+        "Not validated for owner-entered data",
+        "site-specific laboratory ranges"
+      ],
+      "source_refs": [
+        "SRC-REAGAN2020",
+        "SRC-REAGAN2022",
+        "SRC-MARTINEAU2026"
+      ]
+    }
+  ]
+}

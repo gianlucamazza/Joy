@@ -1,13 +1,17 @@
 """Local persistence for synthetic canine research examples, not clinical records."""
 from datetime import datetime
 from decimal import Decimal
+from hashlib import sha256
+from importlib.resources import files
+import json
 from pathlib import Path
 import re
 import sqlite3
 from uuid import uuid4
 
 _APP_ID = 0x4A4F5901
-_VERSION = 4
+_VERSION = 5
+_PROJECTION_VERSION = "joy.synthetic_episode_handoff/1"
 _ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 _TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 
@@ -32,6 +36,7 @@ _SNAPSHOT_DDL = """CREATE TABLE episode_snapshots (
     id TEXT PRIMARY KEY NOT NULL,
     animal_id TEXT NOT NULL, episode_id TEXT NOT NULL, cutoff_at TEXT NOT NULL,
     observation_sequence INTEGER NOT NULL, lab_sequence INTEGER NOT NULL,
+    payload BLOB, payload_sha256 TEXT,
     FOREIGN KEY (animal_id, episode_id) REFERENCES episodes(animal_id, id) ON DELETE CASCADE
 )"""
 
@@ -134,6 +139,12 @@ class SyntheticTimeline:
                     return
                 if read_only or require_current:
                     raise ValueError("A current JOY timeline database is required")
+                if (app_id, version) == (_APP_ID, 4):
+                    # Watermark-only snapshots have no known interpretation revision.
+                    self._db.execute("ALTER TABLE episode_snapshots ADD COLUMN payload BLOB")
+                    self._db.execute("ALTER TABLE episode_snapshots ADD COLUMN payload_sha256 TEXT")
+                    self._db.execute(f"PRAGMA user_version = {_VERSION}")
+                    return
                 if (app_id, version) == (_APP_ID, 1):
                     for statement in _LAB_DDL:
                         self._db.execute(statement)
@@ -348,68 +359,103 @@ class SyntheticTimeline:
             return self._visible_labs(scope, cutoff_at, cutoff_sequence)
 
     def capture_episode_snapshot(self, animal_id, episode_id, cutoff_at):
-        """Persist the cutoff and both ledger watermarks in one transaction."""
+        """Freeze handoff output and provenance in the transaction that sets both watermarks."""
         scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, None)
         snapshot_id = uuid4().hex
         with self._db:
-            cursor = self._db.execute(
-                """INSERT INTO episode_snapshots
-                   SELECT ?, animal_id, id, ?,
-                          (SELECT COALESCE(MAX(sequence), 0) FROM observations
-                           WHERE animal_id=episodes.animal_id AND episode_id=episodes.id),
-                          (SELECT COALESCE(MAX(sequence), 0) FROM lab_versions
-                           WHERE animal_id=episodes.animal_id AND episode_id=episodes.id)
-                   FROM episodes WHERE animal_id=? AND id=?""",
-                (snapshot_id, cutoff_at, *scope),
-            )
-            if not cursor.rowcount:
+            self._db.execute("BEGIN IMMEDIATE")
+            if self._db.execute(
+                "SELECT 1 FROM episodes WHERE animal_id=? AND id=?", scope,
+            ).fetchone() is None:
                 raise ValueError("Unknown synthetic episode")
+            observation_sequence, lab_sequence = self._db.execute(
+                """SELECT
+                      (SELECT COALESCE(MAX(sequence), 0) FROM observations
+                       WHERE animal_id=? AND episode_id=?),
+                      (SELECT COALESCE(MAX(sequence), 0) FROM lab_versions
+                       WHERE animal_id=? AND episode_id=?)""",
+                (*scope, *scope),
+            ).fetchone()
+            handoff = self._project_handoff(scope, cutoff_at, lab_sequence, observation_sequence)
+            handoff["timeline"].update(
+                snapshot_id=snapshot_id,
+                observation_cutoff_sequence=observation_sequence,
+                provenance={
+                    "policy_version": handoff["policy_version"],
+                    "projection_version": _PROJECTION_VERSION,
+                    "knowledge_revision": None,  # This synthetic projection uses no corpus.
+                    "source_sha256": {
+                        name: sha256(files("joy").joinpath(name).read_bytes()).hexdigest()
+                        for name in ("core.py", "timeline.py")
+                    },
+                },
+            )
+            payload = json.dumps(handoff, allow_nan=False, sort_keys=True,
+                                 separators=(",", ":")).encode("utf-8")
+            self._db.execute(
+                """INSERT INTO episode_snapshots
+                   (id, animal_id, episode_id, cutoff_at, observation_sequence,
+                    lab_sequence, payload, payload_sha256)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (snapshot_id, *scope, cutoff_at, observation_sequence, lab_sequence,
+                 payload, sha256(payload).hexdigest()),
+            )
         return snapshot_id
 
     def episode_handoff(self, animal_id, episode_id, cutoff_at=None, *,
                         cutoff_sequence=None, snapshot_id=None):
-        from .core import RULES, build_handoff
-
-        if snapshot_id is None:
-            scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence)
-        else:
+        if snapshot_id is not None:
             if cutoff_at is not None or cutoff_sequence is not None:
                 raise ValueError("Snapshot already defines its cutoffs")
             scope = (_animal(animal_id), _identifier(episode_id))
             _identifier(snapshot_id)
-        observation_sequence = None
+            return self._frozen_handoff(scope, snapshot_id)
+        scope, cutoff_at = self._projection_args(animal_id, episode_id, cutoff_at, cutoff_sequence)
         with self._db:
-            if snapshot_id is None:
-                self._begin_episode_read(scope)
-            else:
-                self._db.execute("BEGIN")
-                snapshot = self._db.execute(
-                    """SELECT cutoff_at, observation_sequence, lab_sequence FROM episode_snapshots
-                       WHERE id=? AND animal_id=? AND episode_id=?""",
-                    (snapshot_id, *scope),
-                ).fetchone()
-                if snapshot is None:
-                    raise SnapshotUnavailable("Snapshot unavailable for this database and episode")
-                cutoff_at, observation_sequence, cutoff_sequence = snapshot
-            observations = {
-                code: None if reported is None else bool(reported)
-                for code, reported in self._db.execute(
-                    """SELECT code, reported FROM observations
-                       WHERE animal_id=? AND episode_id=? AND recorded_at <= ?
-                         AND (? IS NULL OR sequence <= ?)
-                       ORDER BY observed_at, recorded_at, id""",
-                    (*scope, cutoff_at, observation_sequence, observation_sequence),
-                )
-                if code in RULES
-            }
-            labs = self._visible_labs(scope, cutoff_at, cutoff_sequence)
-        timeline = {"animal_id": animal_id, "episode_id": episode_id,
-                    "as_of": cutoff_at, "cutoff_sequence": cutoff_sequence}
-        if snapshot_id is not None:
-            timeline.update(snapshot_id=snapshot_id, observation_cutoff_sequence=observation_sequence)
+            self._begin_episode_read(scope)
+            return self._project_handoff(scope, cutoff_at, cutoff_sequence, None)
+
+    def _frozen_handoff(self, scope, snapshot_id):
+        row = self._db.execute(
+            """SELECT cutoff_at, observation_sequence, lab_sequence, payload, payload_sha256
+               FROM episode_snapshots WHERE id=? AND animal_id=? AND episode_id=?""",
+            (snapshot_id, *scope),
+        ).fetchone()
+        if row is not None:
+            cutoff_at, observation_sequence, lab_sequence, payload, digest = row
+            if isinstance(payload, bytes) and sha256(payload).hexdigest() == digest:
+                try:
+                    result = json.loads(payload)
+                    timeline = result["timeline"]
+                    if (
+                        timeline["snapshot_id"], timeline["animal_id"], timeline["episode_id"],
+                        timeline["as_of"], timeline["observation_cutoff_sequence"],
+                        timeline["cutoff_sequence"],
+                    ) == (snapshot_id, *scope, cutoff_at, observation_sequence, lab_sequence):
+                        return result
+                except (ValueError, KeyError, TypeError, RecursionError):
+                    pass
+        raise SnapshotUnavailable("Snapshot unavailable for this database and episode")
+
+    def _project_handoff(self, scope, cutoff_at, cutoff_sequence, observation_sequence):
+        from .core import RULES, build_handoff
+
+        observations = {
+            code: None if reported is None else bool(reported)
+            for code, reported in self._db.execute(
+                """SELECT code, reported FROM observations
+                   WHERE animal_id=? AND episode_id=? AND recorded_at <= ?
+                     AND (? IS NULL OR sequence <= ?)
+                   ORDER BY observed_at, recorded_at, id""",
+                (*scope, cutoff_at, observation_sequence, observation_sequence),
+            )
+            if code in RULES
+        }
+        labs = self._visible_labs(scope, cutoff_at, cutoff_sequence)
         return {
             **build_handoff({"species": "dog", "observations": observations}),
-            "timeline": timeline,
+            "timeline": {"animal_id": scope[0], "episode_id": scope[1], "as_of": cutoff_at,
+                         "cutoff_sequence": cutoff_sequence},
             "timeline_lab_versions": labs,
         }
 

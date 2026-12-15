@@ -53,7 +53,7 @@ fixtures and interfaces are not an authorization or interoperability boundary.
 
 ## Episode handoff
 
-For an existing v4 fixture database:
+For an existing v5 fixture database:
 
 ```sh
 joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a --as-of 2026-01-01T11:00:00Z
@@ -74,8 +74,9 @@ joy timeline handoff --db demo.sqlite --animal synthetic-a --episode episode-a -
 
 Save the returned `snapshot_id` and use it in the second command. The first
 command stores the UTC cutoff and the per-episode observation and lab ledger
-watermarks atomically in the database. The second uses those cutoffs for the
-same animal and episode. In Python the equivalents are
+watermarks and the generated handoff atomically. The second returns the
+stored handoff for that animal and episode without running current policy.
+In Python the equivalents are
 `capture_episode_snapshot(animal_id, episode_id, cutoff_at)` and
 `episode_handoff(animal_id, episode_id, snapshot_id=...)`.
 
@@ -89,24 +90,27 @@ database as it exists at capture, so backdated data already present can be
 included. A timestamp or legacy lab watermark alone cannot establish the
 earlier database state.
 
-Snapshots add metadata only. Deleting the animal removes its snapshots and
-payloads, and replay returns an unavailable error even if the identifiers are
-recreated. An unrecognized snapshot ID or scope also returns this error.
-Keep the output JSON if you need an artifact independent of the database or
-the current software version. Replay assumes the same projection and policy
-code and supported append/deletion APIs. Direct SQLite edits are outside this
-contract. Database copies include any snapshots already present in the copy.
+Each frozen handoff carries the policy and projection versions and the
+packaged source hashes for those two modules. The synthetic projection has
+no knowledge package dependency. The stored JSON digest detects payload
+corruption; a local SQLite database is not an authenticated artifact. Deleting
+the animal removes its snapshots and payloads, and replay returns unavailable
+even if those identifiers are recreated. Unknown scope, legacy snapshots
+without a pinned interpretation, and corrupted payloads also return unavailable.
+Keep the exported JSON if you need the original artifact independent of the
+database; database copies include snapshots already present in the copy.
 
 ### SQLite migration and rollback
 
 Take a consistent SQLite backup of synthetic fixtures before upgrading. Open
 the database once with the writable Python API, for example
 `python -c 'from joy.timeline import SyntheticTimeline; SyntheticTimeline("demo.sqlite").__exit__()'`.
-The transaction upgrades v1–v3 to v4. Existing Boolean rows get append
-sequences in identifier order and keep their original timestamps and export
-ordering. Lab sequences, visibility, review metadata and export schemas are
-preserved. Existing rows acquire no new first-visibility claims or historical
-snapshots during migration. The timeline CLI expects v4.
+The transaction upgrades v1–v4 to v5. Existing v1–v3 Boolean rows get append
+sequences in identifier order, preserving timestamps and export ordering.
+Lab sequences, visibility, review metadata and export schemas are preserved.
+The v4 upgrade preserves watermarks but never manufactures policy or payload
+provenance for legacy snapshots. Export any legacy handoffs you need with
+the old software before upgrading, and label them as legacy. The CLI expects v5.
 
 For rollback, restore the pre-upgrade backup and use the matching older JOY
 version. The backup reflects its capture point and excludes later writes.
@@ -131,5 +135,5 @@ joy timeline delete --db demo.sqlite --animal synthetic-a --confirm
 ```
 
 Export emits one JSON snapshot containing the timeline and published lab audit.
-Deletion requires an existing v4 database and explicit confirmation. It
+Deletion requires an existing v5 database and explicit confirmation. It
 cascades to that animal's observations, published results, drafts and snapshots.
